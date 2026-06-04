@@ -1,6 +1,6 @@
 # Fuel Prices Italy
 
-Italiano | [English](google.com)
+Italiano | [English](README.md)
 
 ## 🇮🇹 README Versione italiana
 
