@@ -1,6 +1,6 @@
 # Fuel Prices Italy
 
-[Italiano](google.com) | English
+[Italiano](README_IT.md) | English
 
 ![ha-fuel-prices](assets/header.png)
 
