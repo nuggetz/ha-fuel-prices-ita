@@ -1,5 +1,7 @@
 # Fuel Prices Italy
 
+[Italiano](README_IT.md) | English
+
 ![ha-fuel-prices](assets/header.png)
 
 Monitor real-time Italian fuel prices in Home Assistant using official open data from the Ministry of Enterprises and Made in Italy (MIMIT). Zero authentication, zero cost.
@@ -272,28 +274,3 @@ Prices are sourced from the **Ministero delle Imprese e del Made in Italy (MIMIT
 - Price CSV: updated every morning at **08:00 Italian time**
 - Station registry CSV: updated when active stations change
 - Coordinates in the station registry are provided voluntarily by operators and are not verified by MIMIT. Stations with missing, zero, or out-of-Italy coordinates are automatically excluded.
-
----
-
-## 🇮🇹 Versione italiana
-
-Custom component per Home Assistant che espone sensori con i **prezzi del carburante in Italia** usando i dati open del MIMIT. Dati pubblici, aggiornati ogni mattina, senza autenticazione.
-
-### Installazione rapida
-
-1. HACS → **Integrazioni** → menu ⋮ → **Repository personalizzati**
-2. Aggiungi `https://github.com/nuggetz/ha-fuel-prices-ita` come **Integration**
-3. Cerca **Fuel Prices Italy** e scarica
-4. Riavvia HA → Impostazioni → Dispositivi e servizi → Aggiungi integrazione
-
-### Configurazione
-
-Imposta raggio di ricerca e tipi di carburante. Se la posizione di casa in HA non è configurata, viene chiesto un indirizzo italiano per trovare le stazioni vicine (geocoding via OpenStreetMap, nessuna API key).
-
-### Sensori
-
-Per ogni carburante selezionato vengono create fino a 6 entità (min / media / max × self / servito). Di default sono attivi solo benzina e gasolio self min/media. Ogni sensore espone: stazione più economica, indirizzo, distanza, numero stazioni nel raggio.
-
-### Fonte dati
-
-**MIMIT** open data, licenza [IODL 2.0](https://www.dati.gov.it/iodl/2.0/). CSV prezzi aggiornato ogni mattina alle 08:00.
