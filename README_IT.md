@@ -2,6 +2,8 @@
 
 Italiano | [English](README.md)
 
+![ha-fuel-prices](assets/header.png)
+
 ## 🇮🇹 README Versione italiana
 
 ## Quick Guide
@@ -63,7 +65,9 @@ Monitora in tempo reale i prezzi dei carburanti in Italia all'interno di Home As
 6. Vai su **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**
 7. Cerca **Fuel Prices Italy** e segui la procedura guidata di configurazione
 
-> **Consiglio per la riconfigurazione:** Dopo la configurazione iniziale, puoi andare nelle opzioni dell'integrazione per modificare il raggio di ricerca, aggiungere o rimuovere tipi di carburante, regolare l'intervallo di aggiornamento o attivare/disattivare i prezzi del servito.
+> **Consiglio per la riconfigurazione:** Dopo la configurazione iniziale, puoi andare nelle opzioni dell'integrazione per modificare il raggio di ricerca, aggiungere o rimuovere tipi di carburante, regolare l'intervallo di aggiornamento, attivare/disattivare i prezzi del servito o spostare il centro di ricerca su un altro indirizzo.
+>
+> **Monitorare più zone:** Aggiungi l'integrazione più di una volta. Ogni voce può avere il proprio centro di ricerca (un indirizzo personalizzato, oppure la posizione di casa di HA come default), raggio e tipi di carburante — comodo per tenere d'occhio i prezzi vicino a casa e vicino al lavoro contemporaneamente.
 
 ### Manuale
 
@@ -151,8 +155,9 @@ Ogni sensore espone i seguenti attributi aggiuntivi:
 | --- | --- | --- | --- |
 | Raggio di ricerca | 5 km | 1 – 50 km | Selettore a scorrimento (Slider) |
 | Tipi di carburante | Benzina, Gasolio | Tutti i tipi | Selezione multipla |
+| Indirizzo del centro | Posizione di casa HA | Qualsiasi indirizzo italiano | Opzionale — lascia vuoto per usare la posizione di casa di HA |
 
-> Se la posizione di casa di HA non è configurata (latitudine/longitudine = 0), un passaggio aggiuntivo richiederà un indirizzo italiano o il nome di una città. L'indirizzo viene risolto tramite [Nominatim / OpenStreetMap](https://nominatim.openstreetmap.org) — nessuna chiave API richiesta.
+> Il centro corrisponde di default alla posizione di casa di HA. Compila il campo opzionale **Indirizzo del centro** per sovrascriverlo — utile quando aggiungi l'integrazione più volte per monitorare zone diverse. Se la posizione di casa di HA non è configurata (latitudine/longitudine = 0), il passaggio con l'indirizzo diventa obbligatorio. Gli indirizzi vengono risolti tramite [Nominatim / OpenStreetMap](https://nominatim.openstreetmap.org) — nessuna chiave API richiesta.
 
 ### Opzioni (riconfigurabili in qualsiasi momento)
 
@@ -160,8 +165,9 @@ Ogni sensore espone i seguenti attributi aggiuntivi:
 | --- | --- | --- |
 | Raggio di ricerca | 5 km | Slider da 1 a 50 km |
 | Tipi di carburante | Benzina, Gasolio | Selezione multipla; le modifiche si applicano al prossimo aggiornamento |
+| Indirizzo del centro | _(invariato)_ | Opzionale; inserisci un indirizzo per spostare il centro della ricerca, lascia vuoto per mantenere quello attuale |
 | Intervallo aggiornamento | 6 ore | Opzioni: 1 / 3 / 6 / 12 ore |
-| Includi prezzi servito | Attivo | Interruttore per nascondere tutte le entità *full_service* |
+| Includi prezzi servito | Attivo | Interruttore per nascondere tutte le entità _full_service_ |
 
 ---
 
@@ -284,10 +290,10 @@ automation:
 | --- | --- | --- |
 | v0.1.0 | Integrazione principale: download CSV, geo-filter, sensori, flusso di configurazione | ✅ Completato |
 | v0.1.0 | Conformità HACS, CI/CD, suite di test completa | ✅ Completato |
+| v0.2.0 | Centro personalizzabile per voce / monitoraggio multi-zona | ✅ Completato |
 | v1.1.0 | Blueprint per le automazioni | ⏳ In corso |
 | v1.1.0 | Attributo storico dei prezzi a 7 giorni sui sensori minimi | 🔲 Pianificato |
 | v1.2.0 | Elenco delle 5 stazioni più economiche come attributo del sensore | 🔲 Pianificato |
-| v2.0.0 | Supporto multi-posizione (es. casa + posto di lavoro) | 🔲 Pianificato |
 
 ---
 

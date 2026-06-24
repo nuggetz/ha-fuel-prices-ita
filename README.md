@@ -260,10 +260,10 @@ automation:
 | --- | --- | --- |
 | v0.1.0 | Core integration: CSV download, geo filter, sensors, config flow | ✅ Done |
 | v0.1.0 | HACS compliance, CI/CD, full test suite | ✅ Done |
+| v0.2.0 | Per-entry centre override / multi-area monitoring | ✅ Done |
 | v1.1.0 | Automation blueprints | ⏳ In progress |
 | v1.1.0 | 7-day price history attribute on min sensors | 🔲 Planned |
 | v1.2.0 | Top-5 cheapest stations list as sensor attribute | 🔲 Planned |
-| v2.0.0 | Multi-location support (e.g., home + workplace) | 🔲 Planned |
 
 ---
 
