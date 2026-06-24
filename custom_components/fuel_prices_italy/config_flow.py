@@ -38,6 +38,11 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Free-text address field used to override the search centre. Leaving it empty
+# falls back to the HA home location (config flow) or keeps the current centre
+# (options flow).
+CONF_ADDRESS = "address"
+
 # HA stores 0.0/0.0 when the user has never set a home location.
 _UNSET_COORD_THRESHOLD = 0.001
 
@@ -114,27 +119,43 @@ class FuelPricesConfigFlow(ConfigFlow, domain=DOMAIN):
             lat = self._resolved_lat or self.hass.config.latitude
             lon = self._resolved_lon or self.hass.config.longitude
 
-            session = async_get_clientsession(self.hass)
-            try:
-                await MimitApiClient(session).fetch_stations()
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except InvalidData:
-                errors["base"] = "invalid_data"
-            else:
-                return self.async_create_entry(
-                    title=f"Prezzi carburante ({user_input[CONF_RADIUS_KM]} km)",
-                    data={
-                        CONF_LATITUDE: lat,
-                        CONF_LONGITUDE: lon,
-                        CONF_RADIUS_KM: user_input[CONF_RADIUS_KM],
-                        CONF_FUEL_TYPES: user_input[CONF_FUEL_TYPES],
-                    },
-                    options={
-                        CONF_UPDATE_INTERVAL_HOURS: DEFAULT_UPDATE_INTERVAL_HOURS,
-                        CONF_SHOW_SERVITO: DEFAULT_SHOW_SERVITO,
-                    },
-                )
+            # Optional per-entry centre override. Empty → keep home / resolved coords.
+            address = (user_input.get(CONF_ADDRESS) or "").strip()
+            if address:
+                session = async_get_clientsession(self.hass)
+                coords = await _geocode_address(session, address)
+                if coords is None:
+                    errors[CONF_ADDRESS] = "geocode_failed"
+                else:
+                    lat, lon = coords
+
+            if not errors:
+                session = async_get_clientsession(self.hass)
+                try:
+                    await MimitApiClient(session).fetch_stations()
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except InvalidData:
+                    errors["base"] = "invalid_data"
+                else:
+                    title = (
+                        f"Prezzi carburante - {address}"
+                        if address
+                        else f"Prezzi carburante ({user_input[CONF_RADIUS_KM]} km)"
+                    )
+                    return self.async_create_entry(
+                        title=title,
+                        data={
+                            CONF_LATITUDE: lat,
+                            CONF_LONGITUDE: lon,
+                            CONF_RADIUS_KM: user_input[CONF_RADIUS_KM],
+                            CONF_FUEL_TYPES: user_input[CONF_FUEL_TYPES],
+                        },
+                        options={
+                            CONF_UPDATE_INTERVAL_HOURS: DEFAULT_UPDATE_INTERVAL_HOURS,
+                            CONF_SHOW_SERVITO: DEFAULT_SHOW_SERVITO,
+                        },
+                    )
 
         schema = vol.Schema(
             {
@@ -142,6 +163,7 @@ class FuelPricesConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(
                     CONF_FUEL_TYPES, default=DEFAULT_FUEL_TYPES
                 ): _fuel_selector(),
+                vol.Optional(CONF_ADDRESS): TextSelector(),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -154,14 +176,14 @@ class FuelPricesConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             session = async_get_clientsession(self.hass)
-            coords = await _geocode_address(session, user_input["address"])
+            coords = await _geocode_address(session, user_input[CONF_ADDRESS])
             if coords is None:
-                errors["address"] = "geocode_failed"
+                errors[CONF_ADDRESS] = "geocode_failed"
             else:
                 self._resolved_lat, self._resolved_lon = coords
                 return await self.async_step_user()
 
-        schema = vol.Schema({vol.Required("address"): TextSelector()})
+        schema = vol.Schema({vol.Required(CONF_ADDRESS): TextSelector()})
         return self.async_show_form(
             step_id="location", data_schema=schema, errors=errors
         )
@@ -173,20 +195,50 @@ class FuelPricesConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class FuelPricesOptionsFlow(OptionsFlow):
-    """Options flow — reconfigure radius, fuel types, interval, and servito toggle."""
+    """Options flow — reconfigure centre, radius, fuel types, interval, servito."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        if user_input is not None:
-            # update_interval_hours arrives as str from SelectSelector
-            user_input[CONF_UPDATE_INTERVAL_HOURS] = int(
-                user_input[CONF_UPDATE_INTERVAL_HOURS]
-            )
-            return self.async_create_entry(data=user_input)
-
+        errors: dict[str, str] = {}
         current_opts = self.config_entry.options
         current_data = self.config_entry.data
+
+        if user_input is not None:
+            # Centre stays put unless a new address resolves successfully.
+            lat = current_data[CONF_LATITUDE]
+            lon = current_data[CONF_LONGITUDE]
+            address = (user_input.get(CONF_ADDRESS) or "").strip()
+            if address:
+                session = async_get_clientsession(self.hass)
+                coords = await _geocode_address(session, address)
+                if coords is None:
+                    errors[CONF_ADDRESS] = "geocode_failed"
+                else:
+                    lat, lon = coords
+
+            if not errors:
+                # The coordinator reads centre/radius/fuel from entry.data, so
+                # those must be written there — not only into the options dict.
+                self.hass.config_entries.async_update_entry(
+                    self.config_entry,
+                    data={
+                        **current_data,
+                        CONF_LATITUDE: lat,
+                        CONF_LONGITUDE: lon,
+                        CONF_RADIUS_KM: user_input[CONF_RADIUS_KM],
+                        CONF_FUEL_TYPES: user_input[CONF_FUEL_TYPES],
+                    },
+                )
+                return self.async_create_entry(
+                    data={
+                        # update_interval_hours arrives as str from SelectSelector
+                        CONF_UPDATE_INTERVAL_HOURS: int(
+                            user_input[CONF_UPDATE_INTERVAL_HOURS]
+                        ),
+                        CONF_SHOW_SERVITO: user_input[CONF_SHOW_SERVITO],
+                    }
+                )
 
         schema = vol.Schema(
             {
@@ -198,6 +250,7 @@ class FuelPricesOptionsFlow(OptionsFlow):
                     CONF_FUEL_TYPES,
                     default=current_data.get(CONF_FUEL_TYPES, DEFAULT_FUEL_TYPES),
                 ): _fuel_selector(),
+                vol.Optional(CONF_ADDRESS): TextSelector(),
                 vol.Required(
                     CONF_UPDATE_INTERVAL_HOURS,
                     default=str(
@@ -222,4 +275,6 @@ class FuelPricesOptionsFlow(OptionsFlow):
                 ): bool,
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(
+            step_id="init", data_schema=schema, errors=errors
+        )

@@ -53,6 +53,66 @@ async def test_config_flow_creates_entry(hass, mock_integration_setup):
     assert "gasoline" in data["fuel_types"]
 
 
+async def test_config_flow_address_override(hass, mock_integration_setup):
+    """An address entered in the user step overrides the home location centre."""
+    hass.config.latitude = 41.9
+    hass.config.longitude = 12.48
+
+    with (
+        patch(
+            "custom_components.fuel_prices_italy.config_flow.MimitApiClient.fetch_stations",
+            AsyncMock(return_value=[{"id": 1}]),
+        ),
+        patch(
+            "custom_components.fuel_prices_italy.config_flow._geocode_address",
+            AsyncMock(return_value=(45.46, 9.19)),
+        ),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result2 = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            user_input={
+                "radius_km": 10,
+                "fuel_types": ["gasoline"],
+                "address": "Piazza Duomo, Milano",
+            },
+        )
+
+    assert result2["type"] == FlowResultType.CREATE_ENTRY
+    data = result2["data"]
+    # Centre moved to the geocoded address, not the HA home location.
+    assert data["latitude"] == pytest.approx(45.46)
+    assert data["longitude"] == pytest.approx(9.19)
+    assert "Milano" in result2["title"]
+
+
+async def test_config_flow_address_override_geocode_failure(hass, mock_integration_setup):
+    """A bad override address surfaces an error on the address field."""
+    hass.config.latitude = 41.9
+    hass.config.longitude = 12.48
+
+    with patch(
+        "custom_components.fuel_prices_italy.config_flow._geocode_address",
+        AsyncMock(return_value=None),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        result2 = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            user_input={
+                "radius_km": 10,
+                "fuel_types": ["gasoline"],
+                "address": "nonsense nowhere",
+            },
+        )
+
+    assert result2["type"] == FlowResultType.FORM
+    assert result2["errors"]["address"] == "geocode_failed"
+
+
 async def test_config_flow_cannot_connect_shows_error(hass):
     from custom_components.fuel_prices_italy.api_client import CannotConnect
 
@@ -124,3 +184,60 @@ async def test_options_flow(hass, mock_config_entry):
     )
     assert result2["type"] == FlowResultType.CREATE_ENTRY
     assert result2["data"]["update_interval_hours"] == 3
+    # radius/fuel are written to entry.data (where the coordinator reads them),
+    # not just into options. Centre stays put when no address is given.
+    assert mock_config_entry.data["radius_km"] == 15
+    assert mock_config_entry.data["fuel_types"] == ["gasoline"]
+    assert mock_config_entry.data["latitude"] == pytest.approx(41.9)
+
+
+async def test_options_flow_address_override(hass, mock_config_entry):
+    """Entering an address in the options moves the search centre."""
+    mock_config_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    with patch(
+        "custom_components.fuel_prices_italy.config_flow._geocode_address",
+        AsyncMock(return_value=(45.46, 9.19)),
+    ):
+        result2 = await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={
+                "radius_km": 10,
+                "fuel_types": ["gasoline", "diesel"],
+                "address": "Piazza Duomo, Milano",
+                "update_interval_hours": "6",
+                "show_servito": True,
+            },
+        )
+
+    assert result2["type"] == FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.data["latitude"] == pytest.approx(45.46)
+    assert mock_config_entry.data["longitude"] == pytest.approx(9.19)
+
+
+async def test_options_flow_address_geocode_failure(hass, mock_config_entry):
+    """A bad address in options shows an error and leaves the centre unchanged."""
+    mock_config_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    with patch(
+        "custom_components.fuel_prices_italy.config_flow._geocode_address",
+        AsyncMock(return_value=None),
+    ):
+        result2 = await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={
+                "radius_km": 10,
+                "fuel_types": ["gasoline"],
+                "address": "nonsense nowhere",
+                "update_interval_hours": "6",
+                "show_servito": True,
+            },
+        )
+
+    assert result2["type"] == FlowResultType.FORM
+    assert result2["errors"]["address"] == "geocode_failed"
+    assert mock_config_entry.data["latitude"] == pytest.approx(41.9)

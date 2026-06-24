@@ -10,10 +10,11 @@
       },
       "user": {
         "title": "Prezzi carburante Italia",
-        "description": "Configura il raggio di ricerca e i tipi di carburante. Le coordinate di casa in HA verranno usate come punto centrale.",
+        "description": "Configura il raggio di ricerca e i tipi di carburante. Il centro corrisponde di default alla posizione di casa in HA; inserisci un indirizzo qui sotto per sovrascriverlo (utile per monitorare più zone con voci separate).",
         "data": {
           "radius_km": "Raggio di ricerca (km)",
-          "fuel_types": "Tipi di carburante da monitorare"
+          "fuel_types": "Tipi di carburante da monitorare",
+          "address": "Indirizzo del centro (opzionale, lascia vuoto per usare la posizione di casa)"
         }
       }
     },
@@ -30,13 +31,18 @@
     "step": {
       "init": {
         "title": "Opzioni",
+        "description": "Modifica il raggio di ricerca, i tipi di carburante e le impostazioni di aggiornamento. Inserisci un indirizzo per spostare il centro della ricerca, oppure lascia vuoto per mantenere quello attuale.",
         "data": {
           "radius_km": "Raggio di ricerca (km)",
           "fuel_types": "Tipi di carburante da monitorare",
+          "address": "Indirizzo del centro (opzionale, lascia vuoto per mantenere il centro attuale)",
           "update_interval_hours": "Intervallo di aggiornamento",
           "show_servito": "Includi prezzi del servito"
         }
       }
+    },
+    "error": {
+      "geocode_failed": "Indirizzo non trovato. Prova con un indirizzo più specifico o includi il nome della città."
     }
   },
   "entity": {

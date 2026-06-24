@@ -40,7 +40,9 @@ Monitor real-time Italian fuel prices in Home Assistant using official open data
 6. Go to **Settings → Devices & Services → Add Integration**
 7. Search for **Fuel Prices Italy** and follow the setup wizard
 
-> **Reconfigure tip:** After setup, go to the integration options to change the search radius, add or remove fuel types, adjust the update interval, or toggle full-service prices.
+> **Reconfigure tip:** After setup, go to the integration options to change the search radius, add or remove fuel types, adjust the update interval, toggle full-service prices, or move the search centre to a different address.
+>
+> **Monitoring multiple areas:** Add the integration more than once. Each entry can have its own search centre (an address override, or your HA home location by default), radius and fuel types — handy for watching prices around home and around work at the same time.
 
 ### Manual
 
@@ -127,8 +129,9 @@ Every sensor exposes these extra attributes:
 | --- | --- | --- | --- |
 | Search radius | 5 km | 1 – 50 km | Slider |
 | Fuel types | Gasoline, Diesel | All types | Multi-select |
+| Centre address | HA home location | Any Italian address | Optional — leave empty to use the HA home location |
 
-> If your HA home location is not configured (latitude/longitude = 0), an extra step asks for an Italian address or city name. The address is resolved via [Nominatim / OpenStreetMap](https://nominatim.openstreetmap.org) — no API key required.
+> The centre defaults to your HA home location. Fill in the optional **Centre address** field to override it — useful when adding the integration multiple times to monitor different areas. If your HA home location is not configured (latitude/longitude = 0), the address step is required instead. Addresses are resolved via [Nominatim / OpenStreetMap](https://nominatim.openstreetmap.org) — no API key required.
 
 ### Options (reconfigure at any time)
 
@@ -136,6 +139,7 @@ Every sensor exposes these extra attributes:
 | --- | --- | --- |
 | Search radius | 5 km | 1 – 50 km slider |
 | Fuel types | Gasoline, Diesel | Multi-select; changes take effect on next update |
+| Centre address | _(unchanged)_ | Optional; enter an address to move the search centre, leave empty to keep the current one |
 | Update interval | 6 h | 1 / 3 / 6 / 12 hours |
 | Include full-service prices | On | Toggle to hide all _full_service_ entities |
 

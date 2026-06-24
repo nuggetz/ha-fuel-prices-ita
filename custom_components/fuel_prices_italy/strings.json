@@ -10,10 +10,11 @@
       },
       "user": {
         "title": "Fuel Prices Italy",
-        "description": "Configure the search area and fuel types. Your HA home coordinates will be used as the centre point.",
+        "description": "Configure the search area and fuel types. The centre defaults to your HA home location; enter an address below to override it (useful for monitoring multiple areas with separate entries).",
         "data": {
           "radius_km": "Search radius",
-          "fuel_types": "Fuel types to monitor"
+          "fuel_types": "Fuel types to monitor",
+          "address": "Centre address (optional, leave empty to use home location)"
         }
       }
     },
@@ -30,13 +31,18 @@
     "step": {
       "init": {
         "title": "Options",
+        "description": "Change the search area, fuel types and update settings. Enter an address to move the search centre, or leave it empty to keep the current one.",
         "data": {
           "radius_km": "Search radius",
           "fuel_types": "Fuel types to monitor",
+          "address": "Centre address (optional, leave empty to keep current centre)",
           "update_interval_hours": "Update interval",
           "show_servito": "Include full-service (servito) prices"
         }
       }
+    },
+    "error": {
+      "geocode_failed": "Address not found. Try a more specific address or include the city name."
     }
   }
 }
