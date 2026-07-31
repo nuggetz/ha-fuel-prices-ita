@@ -6,11 +6,14 @@
 
 Monitor real-time Italian fuel prices in Home Assistant using official open data from the Ministry of Enterprises and Made in Italy (MIMIT). Zero authentication, zero cost.
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![License: MIT](https://img.shields.io/github/license/nuggetz/ha-fuel-prices-ita)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/nuggetz/ha-fuel-prices-ita?display_name=tag)](https://github.com/nuggetz/ha-fuel-prices-ita/releases)
 [![Issues](https://img.shields.io/github/issues/nuggetz/ha-fuel-prices-ita)](https://github.com/nuggetz/ha-fuel-prices-ita/issues)
 [![Last commit](https://img.shields.io/github/last-commit/nuggetz/ha-fuel-prices-ita)](https://github.com/nuggetz/ha-fuel-prices-ita/commits/main)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nuggetz&repository=ha-fuel-prices-ita&category=integration)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=fuel_prices_italy)
 
 ---
 
@@ -34,19 +37,20 @@ Monitor real-time Italian fuel prices in Home Assistant using official open data
 
 ### HACS (recommended)
 
-1. Open HACS → **Integrations**
-2. Click the three-dot menu (top right) → **Custom repositories**
-3. Add `https://github.com/nuggetz/ha-fuel-prices-ita` — category **Integration**
-4. Search for **Fuel Prices Italy** and click **Download**
-5. Restart Home Assistant
-6. Go to **Settings → Devices & Services → Add Integration**
-7. Search for **Fuel Prices Italy** and follow the setup wizard
+This integration is part of the **HACS default store** — no custom repository needed.
+
+1. Open HACS and search for **Fuel Prices Italy**
+2. Click **Download** and restart Home Assistant
+3. Go to **Settings → Devices & Services → Add Integration**
+4. Search for **Fuel Prices Italy** and follow the setup wizard
+
+Or use the one-click badges above: the first opens the repository directly in your HACS, the second starts the setup wizard.
 
 > **Reconfigure tip:** After setup, go to the integration options to change the search radius, add or remove fuel types, adjust the update interval, toggle full-service prices, or move the search centre to a different address.
 >
 > **Monitoring multiple areas:** Add the integration more than once. Each entry can have its own search centre (an address override, or your HA home location by default), radius and fuel types — handy for watching prices around home and around work at the same time.
 
-### Manual
+### Manual (only if you don't run HACS)
 
 1. Download the latest release from the [Releases page](https://github.com/nuggetz/ha-fuel-prices-ita/releases)
 2. Copy `custom_components/fuel_prices_italy/` into your `config/custom_components/` directory

@@ -4,6 +4,14 @@ Italiano | [English](README.md)
 
 ![ha-fuel-prices](assets/header.png)
 
+[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
+[![License: MIT](https://img.shields.io/github/license/nuggetz/ha-fuel-prices-ita)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/nuggetz/ha-fuel-prices-ita?display_name=tag)](https://github.com/nuggetz/ha-fuel-prices-ita/releases)
+[![Issues](https://img.shields.io/github/issues/nuggetz/ha-fuel-prices-ita)](https://github.com/nuggetz/ha-fuel-prices-ita/issues)
+
+[![Apri la tua istanza Home Assistant e apri il repository nell'Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nuggetz&repository=ha-fuel-prices-ita&category=integration)
+[![Apri la tua istanza Home Assistant e avvia la configurazione di una nuova integrazione.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=fuel_prices_italy)
+
 ## 🇮🇹 README Versione italiana
 
 ## Quick Guide
@@ -12,10 +20,9 @@ Custom component per Home Assistant che espone sensori con i **prezzi del carbur
 
 ### Installazione rapida
 
-1. HACS → **Integrazioni** → menu ⋮ → **Repository personalizzati**
-2. Aggiungi `https://github.com/nuggetz/ha-fuel-prices-ita` come **Integration**
-3. Cerca **Fuel Prices Italy** e scarica
-4. Riavvia HA → Impostazioni → Dispositivi e servizi → Aggiungi integrazione
+1. Apri HACS e cerca **Fuel Prices Italy** (è nello store predefinito, nessun repository personalizzato da aggiungere)
+2. Clicca **Scarica** e riavvia Home Assistant
+3. Impostazioni → Dispositivi e servizi → Aggiungi integrazione → **Fuel Prices Italy**
 
 ### Configurazione
 
@@ -57,19 +64,20 @@ Monitora in tempo reale i prezzi dei carburanti in Italia all'interno di Home As
 
 ### HACS (consigliato)
 
-1. Apri HACS → **Integrazioni**
-2. Clicca sul menu con i tre puntini (in alto a destra) → **Repository personalizzati**
-3. Aggiungi `https://github.com/nuggetz/ha-fuel-prices-ita` — categoria **Integrazione**
-4. Cerca **Fuel Prices Italy** e clicca su **Scarica**
-5. Riavvia Home Assistant
-6. Vai su **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**
-7. Cerca **Fuel Prices Italy** e segui la procedura guidata di configurazione
+Questa integrazione fa parte dello **store predefinito di HACS** — non serve aggiungere nessun repository personalizzato.
+
+1. Apri HACS e cerca **Fuel Prices Italy**
+2. Clicca su **Scarica** e riavvia Home Assistant
+3. Vai su **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**
+4. Cerca **Fuel Prices Italy** e segui la procedura guidata di configurazione
+
+In alternativa usa i badge a un clic in cima alla pagina: il primo apre il repository direttamente nel tuo HACS, il secondo avvia la configurazione.
 
 > **Consiglio per la riconfigurazione:** Dopo la configurazione iniziale, puoi andare nelle opzioni dell'integrazione per modificare il raggio di ricerca, aggiungere o rimuovere tipi di carburante, regolare l'intervallo di aggiornamento, attivare/disattivare i prezzi del servito o spostare il centro di ricerca su un altro indirizzo.
 >
 > **Monitorare più zone:** Aggiungi l'integrazione più di una volta. Ogni voce può avere il proprio centro di ricerca (un indirizzo personalizzato, oppure la posizione di casa di HA come default), raggio e tipi di carburante — comodo per tenere d'occhio i prezzi vicino a casa e vicino al lavoro contemporaneamente.
 
-### Manuale
+### Manuale (solo se non usi HACS)
 
 1. Scarica l'ultima versione dalla [pagina delle Release](https://github.com/nuggetz/ha-fuel-prices-ita/releases)
 2. Copia la cartella `custom_components/fuel_prices_italy/` nella tua directory `config/custom_components/`

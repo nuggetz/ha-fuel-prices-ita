@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7faff"/>
+      <stop offset="100%" stop-color="#e9f1fe"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#cddffa" stroke-width="1" opacity="0.55"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="26" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect x="18" y="18" width="1244" height="604" rx="26" fill="none" stroke="#bfd6f8" stroke-width="2"/>
+
+  <!-- italian flag edge -->
+  <g>
+    <rect x="0" y="0" width="10" height="213" fill="#008c45"/>
+    <rect x="0" y="213" width="10" height="214" fill="#ffffff"/>
+    <rect x="0" y="427" width="10" height="213" fill="#cd212a"/>
+  </g>
+
+  <!-- radar / radius illustration -->
+  <g transform="translate(1090,388)">
+    <circle r="152" fill="#dbe9fd" opacity="0.5" filter="url(#soft)"/>
+    <circle r="148" fill="none" stroke="#b9d3f7" stroke-width="1.5" stroke-dasharray="7 9"/>
+    <circle r="98" fill="none" stroke="#c6dbf9" stroke-width="1.5" stroke-dasharray="7 9"/>
+    <circle r="48" fill="none" stroke="#d2e3fb" stroke-width="1.5" stroke-dasharray="7 9"/>
+    <g stroke="#9dc0f2" stroke-width="1.4" stroke-dasharray="4 7">
+      <line x1="0" y1="0" x2="-78" y2="-70"/>
+      <line x1="0" y1="0" x2="88" y2="-50"/>
+      <line x1="0" y1="0" x2="124" y2="26"/>
+      <line x1="0" y1="0" x2="-60" y2="82"/>
+      <line x1="0" y1="0" x2="38" y2="118"/>
+    </g>
+    <g fill="#f2762a">
+      <circle cx="-78" cy="-70" r="10"/>
+      <circle cx="88" cy="-50" r="8"/>
+      <circle cx="-60" cy="82" r="9"/>
+      <circle cx="38" cy="118" r="7"/>
+    </g>
+    <circle cx="124" cy="26" r="7" fill="#f6a679"/>
+    <circle r="30" fill="#1a63e8" opacity="0.16"/>
+    <circle r="15" fill="#1a63e8"/>
+    <text x="0" y="188" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" fill="#8fa9cd" letter-spacing="0.6">raggio configurabile</text>
+  </g>
+
+  <!-- fuel pump -->
+  <g transform="translate(120,300)">
+    <circle cx="60" cy="40" r="150" fill="#e2edfd" opacity="0.7" filter="url(#soft)"/>
+    <circle cx="60" cy="40" r="140" fill="none" stroke="#c3d9f8" stroke-width="1.5" stroke-dasharray="6 8"/>
+    <!-- flame badge -->
+    <circle cx="60" cy="-72" r="34" fill="#ffffff" stroke="#dfe9f8" stroke-width="2"/>
+    <path d="M60 -92c9 11 15 18 15 27a15 15 0 0 1-30 0c0-9 6-16 15-27z" fill="#f2762a"/>
+    <!-- body -->
+    <rect x="-10" y="-16" width="140" height="26" rx="9" fill="#1a63e8"/>
+    <rect x="0" y="10" width="120" height="120" rx="12" fill="#ffffff" stroke="#cfe0f8" stroke-width="3"/>
+    <rect x="18" y="30" width="84" height="52" rx="8" fill="#123a8f"/>
+    <text x="60" y="54" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" fill="#ffffff">1.799</text>
+    <text x="60" y="72" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#9cc0ff" letter-spacing="1">EUR/L</text>
+    <rect x="18" y="96" width="84" height="8" rx="4" fill="#e4edfb"/>
+    <rect x="18" y="110" width="52" height="8" rx="4" fill="#eef4fd"/>
+    <!-- nozzle -->
+    <path d="M130 20c26 0 26 22 26 34v46" fill="none" stroke="#1a63e8" stroke-width="9" stroke-linecap="round"/>
+    <rect x="146" y="98" width="20" height="30" rx="7" fill="#1a63e8"/>
+  </g>
+
+  <!-- copy block -->
+  <g transform="translate(360,0)">
+    <text x="0" y="212" font-family="Georgia, 'Times New Roman', serif" font-size="86" font-weight="bold" fill="#152a6e">ha-fuel-prices</text>
+    <text x="4" y="266" font-family="Helvetica, Arial, sans-serif" font-size="31" fill="#3b6ad4">Prezzi carburante in tempo reale per Home Assistant</text>
+    <text x="4" y="312" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#7a90b8">Open data MIMIT · 36 sensori min/media/max · nessuna API key</text>
+    <line x1="4" y1="348" x2="580" y2="348" stroke="#c3d7f6" stroke-width="2"/>
+
+    <!-- pills -->
+    <g font-family="Helvetica, Arial, sans-serif" font-size="21">
+      <rect x="4" y="378" width="214" height="48" rx="24" fill="#1a63e8"/>
+      <text x="111" y="409" text-anchor="middle" font-size="20" font-weight="bold" fill="#ffffff" letter-spacing="1.2">HACS DEFAULT</text>
+
+      <rect x="234" y="378" width="146" height="48" rx="24" fill="#ffffff" stroke="#c3d7f6" stroke-width="2"/>
+      <text x="307" y="409" text-anchor="middle" font-size="20" fill="#3b6ad4">HA 2024.1+</text>
+
+      <rect x="396" y="378" width="192" height="48" rx="24" fill="#ffffff" stroke="#c3d7f6" stroke-width="2"/>
+      <text x="492" y="409" text-anchor="middle" font-size="20" fill="#3b6ad4">MIMIT Open Data</text>
+    </g>
+
+    <text x="4" y="486" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#8fa9cd">github.com/nuggetz/ha-fuel-prices-ita</text>
+  </g>
+</svg>
