@@ -15,6 +15,7 @@ from custom_components.fuel_prices_italy.const import (
     CONF_UPDATE_INTERVAL_HOURS,
     DOMAIN,
 )
+from custom_components.fuel_prices_italy.history import PriceHistoryStore
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -57,6 +58,12 @@ def sample_stations() -> list[dict]:
 
 
 @pytest.fixture
+def history_store(hass) -> PriceHistoryStore:
+    """An empty, non-persisted history store for coordinator tests."""
+    return PriceHistoryStore(hass, "test_entry_id")
+
+
+@pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
@@ -85,6 +92,17 @@ def mock_coordinator_data(sample_prices, sample_stations):
             "cheapest_station_address": "Via Roma 1, Roma (RM)",
             "cheapest_station_distance_km": 0.5,
             "last_updated": "22/05/2026 08:00:00",
+            "top_stations": [
+                {"name": "ENI SPA (Agip Eni)", "brand": "Agip Eni",
+                 "address": "Via Roma 1, Roma (RM)", "price": 1.789,
+                 "distance_km": 0.5, "latitude": 41.9, "longitude": 12.48},
+                {"name": "IP SPA", "brand": "IP",
+                 "address": "Via Milano 5, Roma (RM)", "price": 1.809,
+                 "distance_km": 2.7, "latitude": 41.92, "longitude": 12.50},
+            ],
+            "avg_7d": 1.812, "min_7d": 1.780, "max_7d": 1.830,
+            "trend_7d": -0.72, "days_collected": 4,
+            "history": [{"date": "2026-05-19", "min": 1.78, "avg": 1.82, "max": 1.83}],
         },
         ("gasoline", False): None,
         ("diesel", True): {

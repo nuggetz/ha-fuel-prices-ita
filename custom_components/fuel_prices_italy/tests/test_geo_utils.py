@@ -9,7 +9,27 @@ from custom_components.fuel_prices_italy.geo_utils import (
     filter_stations_by_radius,
     haversine,
     merge_prices_with_stations,
+    top_cheapest_stations,
 )
+
+
+def _record(station_id, fuel, price, is_self=True, distance=1.0):
+    """Build a merged price+station record like the coordinator feeds the helpers."""
+    return {
+        "id": station_id,
+        "fuel": fuel,
+        "price": price,
+        "is_self": is_self,
+        "dt_comu": "22/05/2026 08:00:00",
+        "manager": f"Manager {station_id}",
+        "brand": f"Brand {station_id}",
+        "address": f"Via {station_id}",
+        "city": "Roma",
+        "province": "RM",
+        "lat": 41.9,
+        "lon": 12.48,
+        "distance_km": distance,
+    }
 
 
 def test_haversine_same_point():
@@ -92,3 +112,57 @@ def test_aggregate_prices_no_match(sample_prices, sample_stations):
     nearby = filter_stations_by_radius(merged, 41.90, 12.48, radius_km=10)
     result = aggregate_prices(nearby, "lpg", is_self=True)
     assert result is None
+
+
+def test_top_cheapest_stations_sorted_by_price():
+    merged = [
+        _record(1, "Benzina", 1.899),
+        _record(2, "Benzina", 1.749),
+        _record(3, "Benzina", 1.829),
+    ]
+    top = top_cheapest_stations(merged, "gasoline", is_self=True, limit=5)
+    assert [s["price"] for s in top] == [1.749, 1.829, 1.899]
+
+
+def test_top_cheapest_stations_respects_limit():
+    merged = [_record(i, "Benzina", 1.7 + i / 100) for i in range(10)]
+    assert len(top_cheapest_stations(merged, "gasoline", is_self=True, limit=5)) == 5
+
+
+def test_top_cheapest_stations_one_entry_per_station():
+    """A station listing several gasoline variants must not fill the ranking."""
+    merged = [
+        _record(1, "Benzina", 1.899),
+        _record(1, "Benzina 100 ottani", 1.999),
+        _record(1, "Benzina speciale", 2.099),
+        _record(2, "Benzina", 1.949),
+    ]
+    top = top_cheapest_stations(merged, "gasoline", is_self=True, limit=5)
+    assert len(top) == 2
+    # The station's cheapest matching product is the one that ranks it.
+    assert top[0]["price"] == pytest.approx(1.899)
+
+
+def test_top_cheapest_stations_filters_mode_and_fuel():
+    merged = [
+        _record(1, "Benzina", 1.799, is_self=True),
+        _record(2, "Benzina", 1.699, is_self=False),
+        _record(3, "Gasolio", 1.599, is_self=True),
+    ]
+    top = top_cheapest_stations(merged, "gasoline", is_self=True, limit=5)
+    assert len(top) == 1
+    assert top[0]["price"] == pytest.approx(1.799)
+
+
+def test_top_cheapest_stations_carries_location_and_distance():
+    top = top_cheapest_stations(
+        [_record(1, "Benzina", 1.799, distance=3.4)], "gasoline", is_self=True, limit=5
+    )
+    assert top[0]["distance_km"] == pytest.approx(3.4)
+    assert top[0]["latitude"] == pytest.approx(41.9)
+    assert top[0]["longitude"] == pytest.approx(12.48)
+    assert top[0]["address"] == "Via 1, Roma (RM)"
+
+
+def test_top_cheapest_stations_empty_when_no_match():
+    assert top_cheapest_stations([], "gasoline", is_self=True, limit=5) == []

@@ -12,10 +12,19 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api_client import CannotConnect, InvalidData, MimitApiClient
 from .const import (
     DOMAIN,
+    KEY_TOP_STATIONS,
     PRICES_TTL_SECONDS,
+    STAT_AVG,
     STATIONS_TTL_SECONDS,
+    TOP_STATIONS_COUNT,
 )
-from .geo_utils import aggregate_prices, filter_stations_by_radius, merge_prices_with_stations
+from .geo_utils import (
+    aggregate_prices,
+    filter_stations_by_radius,
+    merge_prices_with_stations,
+    top_cheapest_stations,
+)
+from .history import PriceHistoryStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +44,7 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         fuel_types: list[str],
         show_servito: bool,
         update_interval_hours: int,
+        history: PriceHistoryStore,
     ) -> None:
         super().__init__(
             hass,
@@ -48,6 +58,7 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self.radius_km = radius_km
         self._fuel_types = fuel_types
         self._show_servito = show_servito
+        self._history = history
 
         self._prices_cache: list[dict[str, Any]] | None = None
         self._prices_cached_at: float = 0.0
@@ -91,11 +102,27 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
             merged, self.latitude, self.longitude, self.radius_km
         )
 
+        # Prune before recording: only today's sample is added below, and it is
+        # never stale, so the derived stats always see exactly the retention window.
+        self._history.prune()
+
         modes = [True, False] if self._show_servito else [True]
         result: CoordinatorData = {}
         for fuel_type in self._fuel_types:
             for is_self in modes:
-                result[(fuel_type, is_self)] = aggregate_prices(
-                    nearby, fuel_type, is_self
-                )
+                aggregate = aggregate_prices(nearby, fuel_type, is_self)
+                if aggregate is None:
+                    result[(fuel_type, is_self)] = None
+                    continue
+
+                self._history.record(fuel_type, is_self, aggregate)
+                result[(fuel_type, is_self)] = {
+                    **aggregate,
+                    KEY_TOP_STATIONS: top_cheapest_stations(
+                        nearby, fuel_type, is_self, TOP_STATIONS_COUNT
+                    ),
+                    **self._history.stats(fuel_type, is_self, aggregate[STAT_AVG]),
+                }
+
+        await self._history.async_save()
         return result

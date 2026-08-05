@@ -30,7 +30,7 @@ Imposta raggio di ricerca e tipi di carburante. Se la posizione di casa in HA no
 
 ### Sensori
 
-Per ogni carburante selezionato vengono create fino a 6 entità (min / media / max × self / servito). Di default sono attivi solo benzina e gasolio self min/media. Ogni sensore espone: stazione più economica, indirizzo, distanza, numero stazioni nel raggio.
+Per ogni carburante selezionato vengono create fino a 12 entità: i sei prezzi (min / media / max × self / servito) più, per ogni modalità, la classifica delle 5 stazioni più economiche, la media a 7 giorni e il trend a 7 giorni. Di default sono attivi solo benzina e gasolio self. Ogni sensore prezzo espone: stazione più economica, indirizzo, distanza, numero stazioni nel raggio.
 
 ### Fonte dati
 
@@ -54,6 +54,9 @@ Monitora in tempo reale i prezzi dei carburanti in Italia all'interno di Home As
 | Tipi di carburante | Benzina, Gasolio, GPL, Metano (CNG), HVO, Blue Diesel |
 | Modalità | Self-service e servito separati |
 | Statistiche | Prezzo minimo, medio e massimo per tipo di carburante / modalità |
+| Stazioni più economiche | Classifica delle 5 stazioni più convenienti nel raggio, con prezzo e distanza |
+| Storico prezzi | Media e trend a 7 giorni, accumulati in locale e conservati tra i riavvii |
+| Blueprint | Tre automazioni importabili: soglia di prezzo, momento giusto per fare rifornimento, riepilogo giornaliero |
 | Intervallo aggiornamento | Configurabile: 1 / 3 / 6 / 12 ore (predefinito 6 ore) |
 | Versione minima HA | 2024.1 |
 | Versione minima Python | 3.12 |
@@ -88,18 +91,32 @@ In alternativa usa i badge a un clic in cima alla pagina: il primo apre il repos
 
 ## Sensori
 
-L'integrazione crea fino a **6 sensori per tipo di carburante** (min / med / max × self-service / servito). Solo i prezzi minimi e medi per benzina e gasolio self-service sono **abilitati per impostazione predefinita**; tutti gli altri possono essere abilitati singolarmente nel registro delle entità.
+L'integrazione crea fino a **12 sensori per tipo di carburante**: sei sensori di prezzo (min / med / max × self-service / servito), più la classifica delle stazioni più economiche, la media a 7 giorni e il trend a 7 giorni per ciascuna modalità.
+
+Sono **abilitati per impostazione predefinita** solo **benzina e gasolio self-service**, e fra i sensori di prezzo solo min e media. Tutti gli altri possono essere abilitati singolarmente nel registro delle entità.
 
 ### Struttura delle entità (Pattern)
 
 ```text
 sensor.fuel_prices_italy_{fuel}_{mode}_{stat}
-
+sensor.fuel_prices_italy_{fuel}_{mode}_cheapest_5
+sensor.fuel_prices_italy_{fuel}_{mode}_7_day_average
+sensor.fuel_prices_italy_{fuel}_{mode}_7_day_trend
 ```
 
 Dove `{fuel}` = `gasoline | diesel | lpg | methane | hvo | blue_diesel`, `{mode}` = `self_service | full_service`, `{stat}` = `min | avg | max`.
 
-### Elenco completo delle entità
+### Sensori classifica e storico
+
+Seguono lo stesso schema carburante × modalità dei sensori di prezzo; qui sono elencati quelli della benzina self-service come esempio.
+
+| ID Entità | Unità | Abilitato di default | Descrizione |
+| --- | --- | --- | --- |
+| `sensor.fuel_prices_italy_gasoline_self_service_cheapest_5` | EUR/L | ✅ | Prezzo più basso nel raggio; la classifica delle 5 stazioni è negli attributi |
+| `sensor.fuel_prices_italy_gasoline_self_service_7_day_average` | EUR/L | ✅ | Media delle medie di zona giornaliere raccolte finora |
+| `sensor.fuel_prices_italy_gasoline_self_service_7_day_trend` | % | ✅ | Media di zona di oggi rispetto a quella media — negativo significa più conveniente del solito |
+
+### Elenco completo delle entità di prezzo
 
 | ID Entità | Unità | Abilitato di default | Descrizione |
 | --- | --- | --- | --- |
@@ -142,7 +159,7 @@ Dove `{fuel}` = `gasoline | diesel | lpg | methane | hvo | blue_diesel`, `{mode}
 
 ### Attributi dei sensori
 
-Ogni sensore espone i seguenti attributi aggiuntivi:
+Ogni **sensore di prezzo** (min / med / max) espone i seguenti attributi aggiuntivi:
 
 | Attributo | Tipo | Descrizione |
 | --- | --- | --- |
@@ -152,6 +169,28 @@ Ogni sensore espone i seguenti attributi aggiuntivi:
 | `cheapest_station_distance_km` | float | Distanza in km dalla stazione più economica |
 | `last_updated` | string | Timestamp dei dati MIMIT (`gg/MM/aaaa HH:mm:ss`) |
 | `radius_km` | float | Raggio di ricerca attualmente in uso |
+
+Il sensore **cheapest 5** porta con sé la classifica:
+
+| Attributo | Tipo | Descrizione |
+| --- | --- | --- |
+| `stations` | list | Fino a 5 voci, dalla più economica, ognuna con `name`, `brand`, `address`, `price`, `distance_km`, `latitude`, `longitude` |
+| `last_updated` | string | Timestamp dei dati MIMIT |
+| `radius_km` | float | Raggio di ricerca attualmente in uso |
+
+Una stazione che vende più prodotti dello stesso tipo (per esempio "Benzina" e "Benzina 100 ottani") compare **una sola volta**, al suo prezzo più basso fra quelli corrispondenti: così una singola stazione non può occupare tutta la classifica.
+
+Il sensore **media 7 giorni** espone la finestra da cui è calcolato:
+
+| Attributo | Tipo | Descrizione |
+| --- | --- | --- |
+| `min_7d` / `max_7d` | float | Prezzo più basso e più alto visti nella finestra |
+| `days_collected` | int | Giorni di dati raccolti finora (1–7) |
+| `history` | list | Una voce per giorno: `date`, `min`, `avg`, `max` |
+
+Il sensore **trend 7 giorni** espone `today_avg`, `avg_7d` e `days_collected`.
+
+> **Come funziona lo storico.** Il MIMIT pubblica solo il prezzo corrente — non esiste un endpoint storico — quindi la finestra di 7 giorni viene costruita sulla tua installazione: uno snapshot al giorno, salvato in `.storage` per sopravvivere ai riavvii. Questo significa che **lo storico parte vuoto al momento dell'installazione**: i sensori a 7 giorni restano _sconosciuti_ finché non è stato registrato un secondo giorno, e la finestra è piena solo dopo una settimana. Il trend è calcolato sulla media di zona e non sul minimo, perché una sola stazione che cambia prezzo farebbe oscillare il minimo da sola.
 
 ---
 
@@ -198,6 +237,35 @@ content: >
   — {{ state_attr('sensor.fuel_prices_italy_gasoline_self_service_min', 'cheapest_station_address') }}
   ({{ state_attr('sensor.fuel_prices_italy_gasoline_self_service_min', 'cheapest_station_distance_km') }} km)
 
+```
+
+### Scheda Markdown — le 5 stazioni più economiche
+
+```yaml
+type: markdown
+content: >
+  ## ⛽ Benzina più economica vicino a te
+
+  {% for s in state_attr('sensor.fuel_prices_italy_gasoline_self_service_cheapest_5', 'stations') %}
+  **{{ loop.index }}. {{ s.name }}** — {{ s.price }} €/L ({{ s.distance_km }} km)
+  {{ s.address }}
+  {% endfor %}
+
+  _Trend 7 giorni: {{ states('sensor.fuel_prices_italy_gasoline_self_service_7_day_trend') }}%
+  rispetto a una media di {{ states('sensor.fuel_prices_italy_gasoline_self_service_7_day_average') }} €/L_
+```
+
+### Scheda Statistiche — storico prezzi a 7 giorni
+
+```yaml
+type: statistics-graph
+title: Benzina, ultimi 7 giorni
+entities:
+  - sensor.fuel_prices_italy_gasoline_self_service_min
+  - sensor.fuel_prices_italy_gasoline_self_service_7_day_average
+days_to_show: 7
+stat_types:
+  - mean
 ```
 
 ### Scheda Entità — tutti i sensori predefiniti
@@ -283,12 +351,17 @@ automation:
 
 ## Blueprint per automazioni
 
-> **Prossimamente.** Blueprint importabili per i casi d'uso più comuni:
-> * Avviso calo prezzi (con tipo di carburante, soglia e destinazione della notifica configurabili)
-> * Sommario mattutino giornaliero dei prezzi
-> * Avviso prezzi elevati con tempo di ricarica (cooldown)
-> 
-> 
+Con l'integrazione vengono distribuiti tre blueprint pronti all'uso. Clicca un badge per importarlo nella tua installazione, poi crea l'automazione da **Impostazioni → Automazioni e scene → Blueprint**.
+
+| Blueprint | Cosa fa | Importa |
+| --- | --- | --- |
+| **Prezzo sotto soglia** | Notifica quando un sensore di prezzo scende sotto un valore che scegli tu. Scatta una volta per ogni calo, non a ogni aggiornamento. | [![Importa blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fprice_below_threshold.yaml) |
+| **Momento giusto per fare rifornimento** | Notifica quando i prezzi scendono di una percentuale che scegli sotto la loro media recente, usando il sensore di trend a 7 giorni. Si adatta al mercato, a differenza di una soglia fissa. | [![Importa blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fgood_time_to_refuel.yaml) |
+| **Riepilogo stazioni più economiche** | Invia la classifica delle stazioni più convenienti all'orario e nei giorni che scegli. | [![Importa blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fcheapest_stations_digest.yaml) |
+
+Tutti e tre accettano l'azione di notifica come parametro, quindi funzionano con `notify.mobile_app_*`, `notify.persistent_notification` o qualsiasi altra azione notify tu abbia.
+
+> **Nota:** i blueprint si importano separatamente dall'integrazione — HACS installa il component, non i blueprint. **Momento giusto per fare rifornimento** non fa nulla finché lo storico non ha almeno due giorni di dati.
 
 ---
 
@@ -299,9 +372,10 @@ automation:
 | v0.1.0 | Integrazione principale: download CSV, geo-filter, sensori, flusso di configurazione | ✅ Completato |
 | v0.1.0 | Conformità HACS, CI/CD, suite di test completa | ✅ Completato |
 | v0.2.0 | Centro personalizzabile per voce / monitoraggio multi-zona | ✅ Completato |
-| v1.1.0 | Blueprint per le automazioni | ⏳ In corso |
-| v1.1.0 | Attributo storico dei prezzi a 7 giorni sui sensori minimi | 🔲 Pianificato |
-| v1.2.0 | Elenco delle 5 stazioni più economiche come attributo del sensore | 🔲 Pianificato |
+| v0.3.0 | Sensore con le 5 stazioni più economiche | ✅ Completato |
+| v0.3.0 | Storico e trend prezzi a 7 giorni | ✅ Completato |
+| v0.3.0 | Blueprint per le automazioni | ✅ Completato |
+| v1.1.0 | Supporto GNL (LNG) | 🔲 Pianificato |
 
 ---
 

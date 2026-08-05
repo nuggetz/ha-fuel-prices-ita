@@ -1,0 +1,70 @@
+blueprint:
+  name: Fuel Prices Italy — Price below threshold
+  description: >
+    Notify when a fuel price sensor drops below a price you set.
+
+    Pick one of the price sensors created by Fuel Prices Italy (typically the
+    "min" one for your fuel type) and a threshold in EUR. The automation fires
+    on the downward crossing only, so you get one notification per drop rather
+    than one per update while the price stays low.
+  domain: automation
+  homeassistant:
+    min_version: "2024.6.0"
+  source_url: https://github.com/nuggetz/ha-fuel-prices-ita/blob/main/blueprints/automation/fuel_prices_italy/price_below_threshold.yaml
+  input:
+    price_sensor:
+      name: Price sensor
+      description: The Fuel Prices Italy sensor to watch.
+      selector:
+        entity:
+          filter:
+            integration: fuel_prices_italy
+            domain: sensor
+    threshold:
+      name: Threshold
+      description: Notify when the price falls below this value (EUR per litre or kg).
+      default: 1.7
+      selector:
+        number:
+          min: 0.5
+          max: 3.0
+          step: 0.001
+          unit_of_measurement: EUR
+          mode: box
+    notify_target:
+      name: Notification action
+      description: The notify action to call, e.g. notify.mobile_app_my_phone.
+      default: notify.persistent_notification
+      selector:
+        text:
+    notification_title:
+      name: Notification title
+      default: Fuel price alert
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input price_sensor
+    below: !input threshold
+
+variables:
+  price_sensor: !input price_sensor
+  threshold: !input threshold
+
+actions:
+  - action: !input notify_target
+    data:
+      title: !input notification_title
+      message: >-
+        {{ state_attr(price_sensor, 'friendly_name') or price_sensor }} is at
+        {{ states(price_sensor) }} {{ state_attr(price_sensor, 'unit_of_measurement') }},
+        below your {{ threshold }} threshold.
+        {% set station = state_attr(price_sensor, 'cheapest_station') %}
+        {%- if station %}
+        Cheapest: {{ station }} — {{ state_attr(price_sensor, 'cheapest_station_address') }}
+        ({{ state_attr(price_sensor, 'cheapest_station_distance_km') }} km).
+        {%- endif %}

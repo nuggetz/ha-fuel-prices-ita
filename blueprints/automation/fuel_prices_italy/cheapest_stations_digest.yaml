@@ -1,0 +1,99 @@
+blueprint:
+  name: Fuel Prices Italy — Cheapest stations digest
+  description: >
+    Send a recap of the cheapest stations in range at a time you choose.
+
+    Point it at a "cheapest 5" sensor from Fuel Prices Italy and pick a time and
+    the days it should run. The message lists each station with its price and
+    distance, ordered cheapest first.
+  domain: automation
+  homeassistant:
+    min_version: "2024.6.0"
+  source_url: https://github.com/nuggetz/ha-fuel-prices-ita/blob/main/blueprints/automation/fuel_prices_italy/cheapest_stations_digest.yaml
+  input:
+    top_sensor:
+      name: Cheapest stations sensor
+      description: A "cheapest 5" sensor from Fuel Prices Italy.
+      selector:
+        entity:
+          filter:
+            integration: fuel_prices_italy
+            domain: sensor
+    digest_time:
+      name: Time
+      description: When to send the digest.
+      default: "07:30:00"
+      selector:
+        time:
+    weekdays:
+      name: Days
+      description: Days of the week the digest should be sent.
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Monday
+              value: mon
+            - label: Tuesday
+              value: tue
+            - label: Wednesday
+              value: wed
+            - label: Thursday
+              value: thu
+            - label: Friday
+              value: fri
+            - label: Saturday
+              value: sat
+            - label: Sunday
+              value: sun
+    how_many:
+      name: How many stations
+      description: Cap the list length. The sensor carries at most 5.
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 5
+          step: 1
+          mode: slider
+    notify_target:
+      name: Notification action
+      description: The notify action to call, e.g. notify.mobile_app_my_phone.
+      default: notify.persistent_notification
+      selector:
+        text:
+    notification_title:
+      name: Notification title
+      default: Cheapest fuel near you
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input digest_time
+
+conditions:
+  - condition: time
+    weekday: !input weekdays
+
+variables:
+  top_sensor: !input top_sensor
+  how_many: !input how_many
+  stations: "{{ state_attr(top_sensor, 'stations') or [] }}"
+
+actions:
+  - condition: template
+    value_template: "{{ stations | count > 0 }}"
+  - action: !input notify_target
+    data:
+      title: !input notification_title
+      message: >-
+        {%- for station in stations[:how_many | int] %}
+        {{ loop.index }}. {{ station.name }} — {{ station.price }}
+        {{ state_attr(top_sensor, 'unit_of_measurement') }}
+        ({{ station.distance_km }} km) — {{ station.address }}
+        {% endfor -%}

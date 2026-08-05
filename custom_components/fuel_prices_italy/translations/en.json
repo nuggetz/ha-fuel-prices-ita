@@ -47,47 +47,222 @@
   },
   "entity": {
     "sensor": {
-      "gasoline_self_min":     { "name": "Gasoline self-service min" },
-      "gasoline_self_avg":     { "name": "Gasoline self-service avg" },
-      "gasoline_self_max":     { "name": "Gasoline self-service max" },
-      "gasoline_servito_min":  { "name": "Gasoline full service min" },
-      "gasoline_servito_avg":  { "name": "Gasoline full service avg" },
-      "gasoline_servito_max":  { "name": "Gasoline full service max" },
-
-      "diesel_self_min":       { "name": "Diesel self-service min" },
-      "diesel_self_avg":       { "name": "Diesel self-service avg" },
-      "diesel_self_max":       { "name": "Diesel self-service max" },
-      "diesel_servito_min":    { "name": "Diesel full service min" },
-      "diesel_servito_avg":    { "name": "Diesel full service avg" },
-      "diesel_servito_max":    { "name": "Diesel full service max" },
-
-      "lpg_self_min":          { "name": "LPG self-service min" },
-      "lpg_self_avg":          { "name": "LPG self-service avg" },
-      "lpg_self_max":          { "name": "LPG self-service max" },
-      "lpg_servito_min":       { "name": "LPG full service min" },
-      "lpg_servito_avg":       { "name": "LPG full service avg" },
-      "lpg_servito_max":       { "name": "LPG full service max" },
-
-      "methane_self_min":      { "name": "Methane self-service min" },
-      "methane_self_avg":      { "name": "Methane self-service avg" },
-      "methane_self_max":      { "name": "Methane self-service max" },
-      "methane_servito_min":   { "name": "Methane full service min" },
-      "methane_servito_avg":   { "name": "Methane full service avg" },
-      "methane_servito_max":   { "name": "Methane full service max" },
-
-      "hvo_self_min":          { "name": "HVO self-service min" },
-      "hvo_self_avg":          { "name": "HVO self-service avg" },
-      "hvo_self_max":          { "name": "HVO self-service max" },
-      "hvo_servito_min":       { "name": "HVO full service min" },
-      "hvo_servito_avg":       { "name": "HVO full service avg" },
-      "hvo_servito_max":       { "name": "HVO full service max" },
-
-      "blue_diesel_self_min":      { "name": "Blue Diesel self-service min" },
-      "blue_diesel_self_avg":      { "name": "Blue Diesel self-service avg" },
-      "blue_diesel_self_max":      { "name": "Blue Diesel self-service max" },
-      "blue_diesel_servito_min":   { "name": "Blue Diesel full service min" },
-      "blue_diesel_servito_avg":   { "name": "Blue Diesel full service avg" },
-      "blue_diesel_servito_max":   { "name": "Blue Diesel full service max" }
+      "gasoline_self_min": {
+        "name": "Gasoline self-service min"
+      },
+      "gasoline_self_avg": {
+        "name": "Gasoline self-service avg"
+      },
+      "gasoline_self_max": {
+        "name": "Gasoline self-service max"
+      },
+      "gasoline_servito_min": {
+        "name": "Gasoline full service min"
+      },
+      "gasoline_servito_avg": {
+        "name": "Gasoline full service avg"
+      },
+      "gasoline_servito_max": {
+        "name": "Gasoline full service max"
+      },
+      "diesel_self_min": {
+        "name": "Diesel self-service min"
+      },
+      "diesel_self_avg": {
+        "name": "Diesel self-service avg"
+      },
+      "diesel_self_max": {
+        "name": "Diesel self-service max"
+      },
+      "diesel_servito_min": {
+        "name": "Diesel full service min"
+      },
+      "diesel_servito_avg": {
+        "name": "Diesel full service avg"
+      },
+      "diesel_servito_max": {
+        "name": "Diesel full service max"
+      },
+      "lpg_self_min": {
+        "name": "LPG self-service min"
+      },
+      "lpg_self_avg": {
+        "name": "LPG self-service avg"
+      },
+      "lpg_self_max": {
+        "name": "LPG self-service max"
+      },
+      "lpg_servito_min": {
+        "name": "LPG full service min"
+      },
+      "lpg_servito_avg": {
+        "name": "LPG full service avg"
+      },
+      "lpg_servito_max": {
+        "name": "LPG full service max"
+      },
+      "methane_self_min": {
+        "name": "Methane self-service min"
+      },
+      "methane_self_avg": {
+        "name": "Methane self-service avg"
+      },
+      "methane_self_max": {
+        "name": "Methane self-service max"
+      },
+      "methane_servito_min": {
+        "name": "Methane full service min"
+      },
+      "methane_servito_avg": {
+        "name": "Methane full service avg"
+      },
+      "methane_servito_max": {
+        "name": "Methane full service max"
+      },
+      "hvo_self_min": {
+        "name": "HVO self-service min"
+      },
+      "hvo_self_avg": {
+        "name": "HVO self-service avg"
+      },
+      "hvo_self_max": {
+        "name": "HVO self-service max"
+      },
+      "hvo_servito_min": {
+        "name": "HVO full service min"
+      },
+      "hvo_servito_avg": {
+        "name": "HVO full service avg"
+      },
+      "hvo_servito_max": {
+        "name": "HVO full service max"
+      },
+      "blue_diesel_self_min": {
+        "name": "Blue Diesel self-service min"
+      },
+      "blue_diesel_self_avg": {
+        "name": "Blue Diesel self-service avg"
+      },
+      "blue_diesel_self_max": {
+        "name": "Blue Diesel self-service max"
+      },
+      "blue_diesel_servito_min": {
+        "name": "Blue Diesel full service min"
+      },
+      "blue_diesel_servito_avg": {
+        "name": "Blue Diesel full service avg"
+      },
+      "blue_diesel_servito_max": {
+        "name": "Blue Diesel full service max"
+      },
+      "gasoline_self_top": {
+        "name": "Gasoline self-service cheapest 5"
+      },
+      "gasoline_self_avg_7d": {
+        "name": "Gasoline self-service 7-day average"
+      },
+      "gasoline_self_trend_7d": {
+        "name": "Gasoline self-service 7-day trend"
+      },
+      "gasoline_servito_top": {
+        "name": "Gasoline full service cheapest 5"
+      },
+      "gasoline_servito_avg_7d": {
+        "name": "Gasoline full service 7-day average"
+      },
+      "gasoline_servito_trend_7d": {
+        "name": "Gasoline full service 7-day trend"
+      },
+      "diesel_self_top": {
+        "name": "Diesel self-service cheapest 5"
+      },
+      "diesel_self_avg_7d": {
+        "name": "Diesel self-service 7-day average"
+      },
+      "diesel_self_trend_7d": {
+        "name": "Diesel self-service 7-day trend"
+      },
+      "diesel_servito_top": {
+        "name": "Diesel full service cheapest 5"
+      },
+      "diesel_servito_avg_7d": {
+        "name": "Diesel full service 7-day average"
+      },
+      "diesel_servito_trend_7d": {
+        "name": "Diesel full service 7-day trend"
+      },
+      "lpg_self_top": {
+        "name": "LPG self-service cheapest 5"
+      },
+      "lpg_self_avg_7d": {
+        "name": "LPG self-service 7-day average"
+      },
+      "lpg_self_trend_7d": {
+        "name": "LPG self-service 7-day trend"
+      },
+      "lpg_servito_top": {
+        "name": "LPG full service cheapest 5"
+      },
+      "lpg_servito_avg_7d": {
+        "name": "LPG full service 7-day average"
+      },
+      "lpg_servito_trend_7d": {
+        "name": "LPG full service 7-day trend"
+      },
+      "methane_self_top": {
+        "name": "Methane self-service cheapest 5"
+      },
+      "methane_self_avg_7d": {
+        "name": "Methane self-service 7-day average"
+      },
+      "methane_self_trend_7d": {
+        "name": "Methane self-service 7-day trend"
+      },
+      "methane_servito_top": {
+        "name": "Methane full service cheapest 5"
+      },
+      "methane_servito_avg_7d": {
+        "name": "Methane full service 7-day average"
+      },
+      "methane_servito_trend_7d": {
+        "name": "Methane full service 7-day trend"
+      },
+      "hvo_self_top": {
+        "name": "HVO self-service cheapest 5"
+      },
+      "hvo_self_avg_7d": {
+        "name": "HVO self-service 7-day average"
+      },
+      "hvo_self_trend_7d": {
+        "name": "HVO self-service 7-day trend"
+      },
+      "hvo_servito_top": {
+        "name": "HVO full service cheapest 5"
+      },
+      "hvo_servito_avg_7d": {
+        "name": "HVO full service 7-day average"
+      },
+      "hvo_servito_trend_7d": {
+        "name": "HVO full service 7-day trend"
+      },
+      "blue_diesel_self_top": {
+        "name": "Blue Diesel self-service cheapest 5"
+      },
+      "blue_diesel_self_avg_7d": {
+        "name": "Blue Diesel self-service 7-day average"
+      },
+      "blue_diesel_self_trend_7d": {
+        "name": "Blue Diesel self-service 7-day trend"
+      },
+      "blue_diesel_servito_top": {
+        "name": "Blue Diesel full service cheapest 5"
+      },
+      "blue_diesel_servito_avg_7d": {
+        "name": "Blue Diesel full service 7-day average"
+      },
+      "blue_diesel_servito_trend_7d": {
+        "name": "Blue Diesel full service 7-day trend"
+      }
     }
   }
 }

@@ -27,6 +27,9 @@ Monitor real-time Italian fuel prices in Home Assistant using official open data
 | Fuel types | Gasoline, Diesel, LPG, Methane (CNG), HVO, Blue Diesel |
 | Modes | Self-service and full service (servito) separately |
 | Statistics | Minimum, average, maximum price per fuel type / mode |
+| Cheapest stations | Ranked list of the 5 cheapest stations in range, with price and distance |
+| Price history | 7-day rolling average and trend, accumulated locally and kept across restarts |
+| Blueprints | Three importable automations: threshold alert, refuel timing, daily digest |
 | Update interval | Configurable: 1 / 3 / 6 / 12 h (default 6 h) |
 | HA minimum | 2024.1 |
 | Python minimum | 3.12 |
@@ -61,17 +64,32 @@ Or use the one-click badges above: the first opens the repository directly in yo
 
 ## Sensors
 
-The integration creates up to **6 sensors per fuel type** (min / avg / max × self-service / full-service). Only gasoline and diesel self-service min and avg are **enabled by default**; all others can be enabled individually in the entity registry.
+The integration creates up to **12 sensors per fuel type**: six price sensors (min / avg / max × self-service / full-service), plus a cheapest-stations ranking, a 7-day average and a 7-day trend for each mode.
+
+Only **gasoline and diesel self-service** are enabled by default, and of the price sensors only min and avg. Everything else can be enabled individually in the entity registry.
 
 ### Entity pattern
 
 ```text
 sensor.fuel_prices_italy_{fuel}_{mode}_{stat}
+sensor.fuel_prices_italy_{fuel}_{mode}_cheapest_5
+sensor.fuel_prices_italy_{fuel}_{mode}_7_day_average
+sensor.fuel_prices_italy_{fuel}_{mode}_7_day_trend
 ```
 
 Where `{fuel}` = `gasoline | diesel | lpg | methane | hvo | blue_diesel`, `{mode}` = `self_service | full_service`, `{stat}` = `min | avg | max`.
 
-### Full entity list
+### Cheapest stations and history sensors
+
+These follow the same fuel × mode pattern as the price sensors; the gasoline self-service ones are listed here as an example.
+
+| Entity ID | Unit | Enabled by default | Description |
+| --- | --- | --- | --- |
+| `sensor.fuel_prices_italy_gasoline_self_service_cheapest_5` | EUR/L | ✅ | Cheapest price in range; the ranked list of 5 stations is in its attributes |
+| `sensor.fuel_prices_italy_gasoline_self_service_7_day_average` | EUR/L | ✅ | Mean of the daily area averages collected so far |
+| `sensor.fuel_prices_italy_gasoline_self_service_7_day_trend` | % | ✅ | Today's area average vs that mean — negative means cheaper than usual |
+
+### Full price entity list
 
 | Entity ID | Unit | Enabled by default | Description |
 | --- | --- | --- | --- |
@@ -114,7 +132,7 @@ Where `{fuel}` = `gasoline | diesel | lpg | methane | hvo | blue_diesel`, `{mode
 
 ### Sensor attributes
 
-Every sensor exposes these extra attributes:
+Every **price sensor** (min / avg / max) exposes these extra attributes:
 
 | Attribute | Type | Description |
 | --- | --- | --- |
@@ -124,6 +142,28 @@ Every sensor exposes these extra attributes:
 | `cheapest_station_distance_km` | float | Distance in km to the cheapest station |
 | `last_updated` | string | Timestamp of the MIMIT data (`dd/MM/yyyy HH:mm:ss`) |
 | `radius_km` | float | Search radius currently in use |
+
+The **cheapest 5** sensor carries the ranking itself:
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `stations` | list | Up to 5 entries, cheapest first, each with `name`, `brand`, `address`, `price`, `distance_km`, `latitude`, `longitude` |
+| `last_updated` | string | Timestamp of the MIMIT data |
+| `radius_km` | float | Search radius currently in use |
+
+A station that sells several products of the same kind (for example "Benzina" and "Benzina 100 ottani") appears **once**, at its cheapest matching price, so a single station cannot fill the whole ranking.
+
+The **7-day average** sensor exposes the window it was computed from:
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `min_7d` / `max_7d` | float | Cheapest and dearest price seen across the window |
+| `days_collected` | int | Days of data gathered so far (1–7) |
+| `history` | list | One entry per day: `date`, `min`, `avg`, `max` |
+
+The **7-day trend** sensor exposes `today_avg`, `avg_7d` and `days_collected`.
+
+> **How the history works.** MIMIT publishes only the current price — there is no historical endpoint — so the 7-day window is built on your own instance: one snapshot per day, stored in `.storage` so it survives restarts. This means **the history starts empty at install time**: the 7-day sensors stay _unknown_ until a second day has been recorded, and the window is only fully populated after a week. The trend is computed on the area average rather than the minimum, because a single station changing its price would swing the minimum on its own.
 
 ---
 
@@ -169,6 +209,35 @@ content: >
   {{ state_attr('sensor.fuel_prices_italy_gasoline_self_service_min', 'cheapest_station') }}
   — {{ state_attr('sensor.fuel_prices_italy_gasoline_self_service_min', 'cheapest_station_address') }}
   ({{ state_attr('sensor.fuel_prices_italy_gasoline_self_service_min', 'cheapest_station_distance_km') }} km)
+```
+
+### Markdown card — cheapest 5 stations
+
+```yaml
+type: markdown
+content: >
+  ## ⛽ Cheapest gasoline near you
+
+  {% for s in state_attr('sensor.fuel_prices_italy_gasoline_self_service_cheapest_5', 'stations') %}
+  **{{ loop.index }}. {{ s.name }}** — {{ s.price }} €/L ({{ s.distance_km }} km)
+  {{ s.address }}
+  {% endfor %}
+
+  _7-day trend: {{ states('sensor.fuel_prices_italy_gasoline_self_service_7_day_trend') }}%
+  vs an average of {{ states('sensor.fuel_prices_italy_gasoline_self_service_7_day_average') }} €/L_
+```
+
+### Statistics card — 7-day price history
+
+```yaml
+type: statistics-graph
+title: Gasoline, last 7 days
+entities:
+  - sensor.fuel_prices_italy_gasoline_self_service_min
+  - sensor.fuel_prices_italy_gasoline_self_service_7_day_average
+days_to_show: 7
+stat_types:
+  - mean
 ```
 
 ### Entities card — all default sensors
@@ -250,11 +319,17 @@ automation:
 
 ## Automation blueprints
 
-> **Coming soon.** Importable blueprints for the most common use cases:
->
-> - Price-drop alert (configurable fuel type, threshold, and notification target)
-> - Daily morning price digest
-> - High-price warning with cooldown
+Three ready-made blueprints ship with the integration. Click a badge to import it into your instance, then create an automation from it under **Settings → Automations & scenes → Blueprints**.
+
+| Blueprint | What it does | Import |
+| --- | --- | --- |
+| **Price below threshold** | Notifies when a price sensor crosses below a value you set. Fires once per drop, not on every update. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fprice_below_threshold.yaml) |
+| **Good time to refuel** | Notifies when prices fall a chosen percentage below their recent average, using the 7-day trend sensor. Adapts as the market moves, unlike a fixed threshold. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fgood_time_to_refuel.yaml) |
+| **Cheapest stations digest** | Sends the ranked list of cheapest stations at a time and on the days you pick. | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnuggetz%2Fha-fuel-prices-ita%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffuel_prices_italy%2Fcheapest_stations_digest.yaml) |
+
+All three take the notification action as an input, so they work with `notify.mobile_app_*`, `notify.persistent_notification`, or any other notify action you have.
+
+> **Note:** blueprints are imported separately from the integration — HACS installs the component, not the blueprints. **Good time to refuel** does nothing until the history has at least two days of data.
 
 ---
 
@@ -265,9 +340,10 @@ automation:
 | v0.1.0 | Core integration: CSV download, geo filter, sensors, config flow | ✅ Done |
 | v0.1.0 | HACS compliance, CI/CD, full test suite | ✅ Done |
 | v0.2.0 | Per-entry centre override / multi-area monitoring | ✅ Done |
-| v1.1.0 | Automation blueprints | ⏳ In progress |
-| v1.1.0 | 7-day price history attribute on min sensors | 🔲 Planned |
-| v1.2.0 | Top-5 cheapest stations list as sensor attribute | 🔲 Planned |
+| v0.3.0 | Top-5 cheapest stations sensor | ✅ Done |
+| v0.3.0 | 7-day rolling price history and trend | ✅ Done |
+| v0.3.0 | Automation blueprints | ✅ Done |
+| v1.1.0 | LNG (GNL) support | 🔲 Planned |
 
 ---
 

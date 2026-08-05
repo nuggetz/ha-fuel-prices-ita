@@ -1,0 +1,78 @@
+blueprint:
+  name: Fuel Prices Italy — Good time to refuel
+  description: >
+    Notify when prices in your area drop meaningfully below their recent norm.
+
+    This uses a "7-day trend" sensor, which compares today's area average with
+    the average of the days collected so far: -2 means today is 2% cheaper than
+    usual. Unlike a fixed threshold, it adapts as the market moves.
+
+    The trend sensor stays unknown until the integration has collected at least
+    two days of data, so expect nothing to fire on the first day.
+  domain: automation
+  homeassistant:
+    min_version: "2024.6.0"
+  source_url: https://github.com/nuggetz/ha-fuel-prices-ita/blob/main/blueprints/automation/fuel_prices_italy/good_time_to_refuel.yaml
+  input:
+    trend_sensor:
+      name: Trend sensor
+      description: A "7-day trend" sensor from Fuel Prices Italy.
+      selector:
+        entity:
+          filter:
+            integration: fuel_prices_italy
+            domain: sensor
+    drop_percent:
+      name: Drop threshold
+      description: >
+        How far below the recent average prices must fall, in percent.
+        2 means "notify when today is at least 2% cheaper than usual".
+      default: 2
+      selector:
+        number:
+          min: 0.5
+          max: 15
+          step: 0.5
+          unit_of_measurement: "%"
+          mode: slider
+    notify_target:
+      name: Notification action
+      description: The notify action to call, e.g. notify.mobile_app_my_phone.
+      default: notify.persistent_notification
+      selector:
+        text:
+    notification_title:
+      name: Notification title
+      default: Good time to refuel
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+# The threshold is entered as a positive drop but the sensor reports a negative
+# trend, so the bound has to be negated — which numeric_state cannot do inline.
+# trigger_variables makes the inputs available to a template trigger instead.
+trigger_variables:
+  trend_entity: !input trend_sensor
+  drop: !input drop_percent
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {% set value = states(trend_entity) %}
+      {{ value not in ['unknown', 'unavailable', 'none']
+         and (value | float(0)) <= (0 - (drop | float)) }}
+
+variables:
+  trend_sensor: !input trend_sensor
+
+actions:
+  - action: !input notify_target
+    data:
+      title: !input notification_title
+      message: >-
+        Prices are {{ states(trend_sensor) | float | abs | round(1) }}% below their
+        recent average ({{ state_attr(trend_sensor, 'avg_7d') }} over
+        {{ state_attr(trend_sensor, 'days_collected') }} days).
+        Today's area average is {{ state_attr(trend_sensor, 'today_avg') }}.

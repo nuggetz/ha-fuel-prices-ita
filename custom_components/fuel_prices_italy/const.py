@@ -19,6 +19,16 @@ ITALY_LON_MAX = 19.0
 PRICES_TTL_SECONDS = 6 * 3600
 STATIONS_TTL_SECONDS = 24 * 3600
 
+# --- Cheapest-stations ranking ---
+TOP_STATIONS_COUNT = 5
+
+# --- Local price history ---
+# MIMIT publishes only the current price, so history is accumulated locally:
+# one snapshot per calendar day, kept in .storage so it survives restarts.
+HISTORY_DAYS = 7
+STORAGE_VERSION = 1
+STORAGE_KEY_TEMPLATE = f"{DOMAIN}.history.{{entry_id}}"
+
 # --- Config entry keys ---
 CONF_RADIUS_KM = "radius_km"
 CONF_FUEL_TYPES = "fuel_types"
@@ -139,6 +149,15 @@ STAT_MIN = "min"
 STAT_AVG = "avg"
 STAT_MAX = "max"
 ALL_STATS = [STAT_MIN, STAT_AVG, STAT_MAX]
+
+# --- Derived keys in the per-combination coordinator payload ---
+KEY_TOP_STATIONS = "top_stations"
+KEY_AVG_7D = "avg_7d"
+KEY_MIN_7D = "min_7d"
+KEY_MAX_7D = "max_7d"
+KEY_TREND_7D = "trend_7d"
+KEY_DAYS_COLLECTED = "days_collected"
+KEY_HISTORY = "history"
 
 # --- HA platforms ---
 PLATFORMS = ["sensor"]

@@ -17,11 +17,15 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import FuelPricesCoordinator
+from .history import PriceHistoryStore
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Fuel Prices Italy from a config entry."""
     hass.data.setdefault(DOMAIN, {})
+
+    history = PriceHistoryStore(hass, entry.entry_id)
+    await history.async_load()
 
     coordinator = FuelPricesCoordinator(
         hass=hass,
@@ -34,6 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_interval_hours=entry.options.get(
             CONF_UPDATE_INTERVAL_HOURS, DEFAULT_UPDATE_INTERVAL_HOURS
         ),
+        history=history,
     )
 
     await coordinator.async_config_entry_first_refresh()
@@ -56,3 +61,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the entry's accumulated price history when it is removed."""
+    await PriceHistoryStore(hass, entry.entry_id).async_remove()

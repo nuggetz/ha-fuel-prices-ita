@@ -85,6 +85,49 @@ def merge_prices_with_stations(
     return merged
 
 
+def top_cheapest_stations(
+    merged: list[dict[str, Any]],
+    fuel_type: str,
+    is_self: bool,
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Return the ``limit`` cheapest stations for one fuel_type + mode, cheapest first.
+
+    A station can publish several products that map to the same internal fuel type
+    (e.g. "Benzina" and "Benzina 100 ottani"), so only its cheapest matching price
+    is kept — otherwise a single station could fill the whole ranking.
+    """
+    cheapest_per_station: dict[int, dict[str, Any]] = {}
+    for record in merged:
+        if (
+            FUEL_TYPE_MAPPING.get(record["fuel"].lower()) != fuel_type
+            or record["is_self"] != is_self
+        ):
+            continue
+        current = cheapest_per_station.get(record["id"])
+        if current is None or record["price"] < current["price"]:
+            cheapest_per_station[record["id"]] = record
+
+    ranked = sorted(cheapest_per_station.values(), key=lambda r: r["price"])[:limit]
+    return [
+        {
+            "name": _station_label(record),
+            "brand": record["brand"],
+            "address": f"{record['address']}, {record['city']} ({record['province']})",
+            "price": record["price"],
+            "distance_km": record.get("distance_km"),
+            "latitude": record["lat"],
+            "longitude": record["lon"],
+        }
+        for record in ranked
+    ]
+
+
+def _station_label(record: dict[str, Any]) -> str:
+    brand, manager = record["brand"], record["manager"]
+    return f"{manager} ({brand})" if brand and brand != manager else manager
+
+
 def aggregate_prices(
     merged: list[dict[str, Any]],
     fuel_type: str,
@@ -106,16 +149,12 @@ def aggregate_prices(
     prices = [r["price"] for r in matching]
     cheapest = min(matching, key=lambda r: r["price"])
 
-    brand = cheapest["brand"]
-    manager = cheapest["manager"]
-    station_label = f"{manager} ({brand})" if brand and brand != manager else manager
-
     return {
         STAT_MIN: min(prices),
         STAT_MAX: max(prices),
         STAT_AVG: round(sum(prices) / len(prices), 4),
         "stations_count": len(matching),
-        "cheapest_station": station_label,
+        "cheapest_station": _station_label(cheapest),
         "cheapest_station_address": (
             f"{cheapest['address']}, {cheapest['city']} ({cheapest['province']})"
         ),

@@ -10,7 +10,7 @@ from custom_components.fuel_prices_italy.coordinator import FuelPricesCoordinato
 
 
 @pytest.fixture
-def coordinator(hass):
+def coordinator(hass, history_store):
     return FuelPricesCoordinator(
         hass=hass,
         session=MagicMock(),
@@ -20,6 +20,7 @@ def coordinator(hass):
         fuel_types=["gasoline", "diesel"],
         show_servito=True,
         update_interval_hours=6,
+        history=history_store,
     )
 
 
@@ -57,7 +58,7 @@ async def test_coordinator_uses_stale_cache_on_subsequent_error(
     assert result is not None
 
 
-async def test_coordinator_no_servito_mode(hass, sample_prices, sample_stations):
+async def test_coordinator_no_servito_mode(hass, history_store, sample_prices, sample_stations):
     coord = FuelPricesCoordinator(
         hass=hass,
         session=MagicMock(),
@@ -67,6 +68,7 @@ async def test_coordinator_no_servito_mode(hass, sample_prices, sample_stations)
         fuel_types=["gasoline"],
         show_servito=False,
         update_interval_hours=6,
+        history=history_store,
     )
     with (
         patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
@@ -76,6 +78,56 @@ async def test_coordinator_no_servito_mode(hass, sample_prices, sample_stations)
 
     assert ("gasoline", False) not in result
     assert ("gasoline", True) in result
+
+
+async def test_coordinator_includes_top_stations(coordinator, sample_prices, sample_stations):
+    with (
+        patch.object(coordinator._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coordinator._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        result = await coordinator._async_update_data()
+
+    top = result[("gasoline", True)]["top_stations"]
+    assert [s["price"] for s in top] == [1.789, 1.809]
+
+
+async def test_coordinator_records_history_on_each_update(
+    coordinator, history_store, sample_prices, sample_stations
+):
+    with (
+        patch.object(coordinator._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coordinator._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        result = await coordinator._async_update_data()
+
+    slot = result[("gasoline", True)]
+    # First run: one sample, so the derived values are not meaningful yet.
+    assert slot["days_collected"] == 1
+    assert slot["avg_7d"] is None
+    assert history_store.stats("gasoline", True, slot["avg"])["days_collected"] == 1
+
+
+async def test_coordinator_leaves_slot_none_when_fuel_absent(
+    hass, history_store, sample_prices, sample_stations
+):
+    coord = FuelPricesCoordinator(
+        hass=hass,
+        session=MagicMock(),
+        latitude=41.9,
+        longitude=12.48,
+        radius_km=10,
+        fuel_types=["lpg"],
+        show_servito=False,
+        update_interval_hours=6,
+        history=history_store,
+    )
+    with (
+        patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coord._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        result = await coord._async_update_data()
+
+    assert result[("lpg", True)] is None
 
 
 async def test_coordinator_setup_via_config_entry(hass, mock_config_entry, sample_prices, sample_stations):
@@ -91,3 +143,17 @@ async def test_coordinator_setup_via_config_entry(hass, mock_config_entry, sampl
 
     from custom_components.fuel_prices_italy.const import DOMAIN
     assert mock_config_entry.entry_id in hass.data[DOMAIN]
+
+    # The default-enabled entities of every kind must reach the state machine.
+    for entity_id in (
+        "sensor.fuel_prices_italy_gasoline_self_service_min",
+        "sensor.fuel_prices_italy_gasoline_self_service_cheapest_5",
+        "sensor.fuel_prices_italy_gasoline_self_service_7_day_average",
+        "sensor.fuel_prices_italy_gasoline_self_service_7_day_trend",
+    ):
+        assert hass.states.get(entity_id) is not None, entity_id
+
+    ranking = hass.states.get(
+        "sensor.fuel_prices_italy_gasoline_self_service_cheapest_5"
+    ).attributes["stations"]
+    assert [s["price"] for s in ranking] == [1.789, 1.809]
