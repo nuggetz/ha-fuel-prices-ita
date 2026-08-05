@@ -329,7 +329,7 @@ Three ready-made blueprints ship with the integration. Click a badge to import i
 
 All three take the notification action as an input, so they work with `notify.mobile_app_*`, `notify.persistent_notification`, or any other notify action you have.
 
-> **Note:** blueprints are imported separately from the integration — HACS installs the component, not the blueprints. **Good time to refuel** does nothing until the history has at least two days of data.
+> **Note:** blueprints are imported separately from the integration — HACS installs the component, not the blueprints. They require **Home Assistant 2024.10 or newer** (the integration itself still runs on 2024.1). **Good time to refuel** does nothing until the history has at least two days of data.
 
 ---
 

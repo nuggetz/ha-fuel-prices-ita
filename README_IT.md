@@ -361,7 +361,7 @@ Con l'integrazione vengono distribuiti tre blueprint pronti all'uso. Clicca un b
 
 Tutti e tre accettano l'azione di notifica come parametro, quindi funzionano con `notify.mobile_app_*`, `notify.persistent_notification` o qualsiasi altra azione notify tu abbia.
 
-> **Nota:** i blueprint si importano separatamente dall'integrazione — HACS installa il component, non i blueprint. **Momento giusto per fare rifornimento** non fa nulla finché lo storico non ha almeno due giorni di dati.
+> **Nota:** i blueprint si importano separatamente dall'integrazione — HACS installa il component, non i blueprint. Richiedono **Home Assistant 2024.10 o superiore** (l'integrazione invece gira ancora su 2024.1). **Momento giusto per fare rifornimento** non fa nulla finché lo storico non ha almeno due giorni di dati.
 
 ---
 
