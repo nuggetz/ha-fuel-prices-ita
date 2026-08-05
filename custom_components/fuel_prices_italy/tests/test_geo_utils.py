@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 
 import pytest
@@ -81,6 +82,31 @@ def test_filter_stations_rejects_out_of_italy():
     ]
     result = filter_stations_by_radius(out, 41.9, 12.48, radius_km=50000)
     assert result == []
+
+
+def test_filter_stations_logs_one_summary_not_one_line_per_station(caplog):
+    """Real MIMIT data has hundreds of bad rows; per-station WARNINGs flood the log."""
+    bad = [
+        {"id": i, "manager": "X", "brand": "X", "address": "", "city": "", "province": "",
+         "lat": 0.0, "lon": 0.0}
+        for i in range(50)
+    ]
+    with caplog.at_level(logging.WARNING):
+        filter_stations_by_radius(bad, 41.9, 12.48, radius_km=50)
+
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert "50" in warnings[0].getMessage()
+
+
+def test_filter_stations_silent_when_all_coordinates_are_valid(caplog):
+    with caplog.at_level(logging.WARNING):
+        filter_stations_by_radius(
+            [{"id": 1, "manager": "X", "brand": "X", "address": "", "city": "",
+              "province": "", "lat": 41.9, "lon": 12.48}],
+            41.9, 12.48, radius_km=50,
+        )
+    assert [r for r in caplog.records if r.levelno == logging.WARNING] == []
 
 
 def test_merge_drops_unknown_stations(sample_prices, sample_stations):

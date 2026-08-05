@@ -50,10 +50,12 @@ def filter_stations_by_radius(
     Each returned record gains a ``distance_km`` field.
     """
     result: list[dict[str, Any]] = []
+    skipped = 0
     for station in stations:
         lat, lon = station["lat"], station["lon"]
         if not _is_valid_italy_coord(lat, lon):
-            _LOGGER.warning(
+            skipped += 1
+            _LOGGER.debug(
                 "Station %s has out-of-bounds coordinates (%.4f, %.4f), skipping",
                 station["id"],
                 lat,
@@ -63,6 +65,14 @@ def filter_stations_by_radius(
         dist = haversine(center_lat, center_lon, lat, lon)
         if dist <= radius_km:
             result.append({**station, "distance_km": round(dist, 2)})
+
+    if skipped:
+        # This runs on every update, not just when the registry is refreshed, so the
+        # per-station detail stays at DEBUG and only the tally is surfaced.
+        _LOGGER.warning(
+            "Skipped %d stations with coordinates outside the Italy bounding box",
+            skipped,
+        )
 
     result.sort(key=lambda s: s["distance_km"])
     return result

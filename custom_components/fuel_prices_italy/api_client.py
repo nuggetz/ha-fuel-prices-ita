@@ -93,12 +93,14 @@ class MimitApiClient:
 
         reader = csv.DictReader(lines[header_idx:], delimiter=CSV_DELIMITER)
         records: list[dict[str, Any]] = []
+        skipped = 0
         for row in reader:
             try:
                 lat = float(row["Latitudine"].strip().replace(",", "."))
                 lon = float(row["Longitudine"].strip().replace(",", "."))
             except (KeyError, ValueError):
-                _LOGGER.warning(
+                skipped += 1
+                _LOGGER.debug(
                     "Station %s has missing or non-numeric coordinates, skipping",
                     row.get("idImpianto", "?"),
                 )
@@ -115,6 +117,16 @@ class MimitApiClient:
                     "lat": lat,
                     "lon": lon,
                 }
+            )
+
+        if skipped:
+            # Hundreds of registry rows carry no coordinates. One WARNING each floods
+            # the log hard enough that HA's own rate limiter kicks in, so the detail
+            # lives at DEBUG and only the tally is surfaced.
+            _LOGGER.warning(
+                "Skipped %d of %d stations with missing or non-numeric coordinates",
+                skipped,
+                skipped + len(records),
             )
 
         if not records:
