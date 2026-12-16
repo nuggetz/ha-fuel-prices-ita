@@ -298,3 +298,58 @@ async def test_following_entry_has_no_7_day_sensors(
         ids = hass.states.async_entity_ids("sensor")
         assert "sensor.fuel_prices_italy_gasoline_self_service_cheapest_5" in ids
         assert not [i for i in ids if "7_day" in i]
+
+
+async def test_entities_no_longer_provided_leave_the_registry(
+    hass, mock_config_entry, sample_prices, sample_stations
+):
+    """Following someone, dropping a fuel or servito removes those sensors, not orphans them."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.fuel_prices_italy.const import (
+        CONF_FUEL_TYPES,
+        CONF_SHOW_SERVITO,
+        CONF_TRACK_ENTITY,
+    )
+
+    def unique_ids():
+        return {
+            e.unique_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(hass), mock_config_entry.entry_id
+            )
+            if e.domain == "sensor"
+        }
+
+    async def change(**kwargs):
+        hass.config_entries.async_update_entry(mock_config_entry, **kwargs)
+        await hass.async_block_till_done()
+
+    hass.states.async_set("person.driver", "home", {"latitude": 41.9, "longitude": 12.48})
+    mock_config_entry.add_to_hass(hass)
+    with (
+        patch(
+            "custom_components.fuel_prices_italy.coordinator.MimitApiClient.fetch_prices",
+            AsyncMock(return_value=sample_prices),
+        ),
+        patch(
+            "custom_components.fuel_prices_italy.coordinator.MimitApiClient.fetch_stations",
+            AsyncMock(return_value=sample_stations),
+        ),
+    ):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+        assert any(u.endswith("_avg_7d") for u in unique_ids())
+
+        await change(options={**mock_config_entry.options, CONF_TRACK_ENTITY: "person.driver"})
+        assert not [u for u in unique_ids() if u.endswith(("_avg_7d", "_trend_7d"))]
+
+        options = {k: v for k, v in mock_config_entry.options.items() if k != CONF_TRACK_ENTITY}
+        await change(options=options)
+        assert any(u.endswith("_avg_7d") for u in unique_ids())
+
+        await change(options={**options, CONF_SHOW_SERVITO: False})
+        assert not [u for u in unique_ids() if "_servito_" in u]
+
+        await change(data={**mock_config_entry.data, CONF_FUEL_TYPES: ["gasoline"]})
+        assert not [u for u in unique_ids() if "_diesel_" in u]

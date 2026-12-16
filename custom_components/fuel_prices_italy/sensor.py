@@ -6,6 +6,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -61,6 +62,14 @@ async def async_setup_entry(
                 entities.append(FuelHistoryTrendSensor(*args))
 
     async_add_entities(entities)
+
+    # Sensors this entry no longer creates (a fuel type removed, servito turned off,
+    # following someone) would linger as "no longer provided": remove them.
+    wanted = {entity.unique_id for entity in entities}
+    registry = er.async_get(hass)
+    for registered in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if registered.domain == "sensor" and registered.unique_id not in wanted:
+            registry.async_remove(registered.entity_id)
 
 
 class FuelSensorBase(CoordinatorEntity[FuelPricesCoordinator], SensorEntity):
