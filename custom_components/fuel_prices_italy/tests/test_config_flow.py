@@ -252,3 +252,21 @@ async def test_options_flow_top_count(hass, mock_config_entry):
                     "show_servito": False, "top_count": 15},
     )
     assert result2["data"]["top_count"] == 15
+
+
+async def test_options_flow_track_entity(hass, mock_config_entry):
+    """Choosing a person in the options makes the search follow them; clearing it stops."""
+    mock_config_entry.add_to_hass(hass)
+    hass.states.async_set("person.driver", "home", {"latitude": 41.9, "longitude": 12.48})
+    base = {"radius_km": 10, "fuel_types": ["gasoline"], "update_interval_hours": "6",
+            "show_servito": False}
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={**base, "track_entity": "person.driver"}
+    )
+    assert result2["data"]["track_entity"] == "person.driver"
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result3 = await hass.config_entries.options.async_configure(result["flow_id"], user_input=base)
+    assert "track_entity" not in result3["data"]

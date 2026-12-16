@@ -6,7 +6,8 @@ from datetime import timedelta
 from typing import Any
 
 import aiohttp
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api_client import CannotConnect, InvalidData, MimitApiClient
@@ -21,12 +22,16 @@ from .const import (
 from .geo_utils import (
     aggregate_prices,
     filter_stations_by_radius,
+    haversine,
     merge_prices_with_stations,
     top_cheapest_stations,
 )
 from .history import PriceHistoryStore
 
 _LOGGER = logging.getLogger(__name__)
+
+# Moving less than this does not change which stations are near: no refresh.
+FOLLOW_KM = 1.0
 
 type CoordinatorData = dict[tuple[str, bool], dict[str, Any] | None]
 
@@ -46,6 +51,7 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         update_interval_hours: int,
         history: PriceHistoryStore,
         top_count: int = DEFAULT_TOP_COUNT,
+        track_entity: str | None = None,
     ) -> None:
         super().__init__(
             hass,
@@ -57,6 +63,7 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self.latitude = latitude
         self.longitude = longitude
         self.top_count = top_count
+        self._track_entity = track_entity
         self.radius_km = radius_km
         self._fuel_types = fuel_types
         self._show_servito = show_servito
@@ -71,6 +78,27 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         """Change the radius and re-filter the cached data (the history follows the zone)."""
         self.radius_km = radius_km
         await self.async_refresh()
+
+    @callback
+    def async_follow(self) -> CALLBACK_TYPE:
+        """Refresh as soon as the tracked entity moves FOLLOW_KM away from the centre.
+
+        Prices and stations are cached, so a refresh after a move only re-filters.
+        """
+
+        @callback
+        def moved(event: Event[EventStateChangedData]) -> None:
+            new = event.data["new_state"]
+            lat = new.attributes.get("latitude") if new else None
+            lon = new.attributes.get("longitude") if new else None
+            if (
+                isinstance(lat, (int, float))
+                and isinstance(lon, (int, float))
+                and haversine(self.latitude, self.longitude, lat, lon) >= FOLLOW_KM
+            ):
+                self.hass.async_create_task(self.async_request_refresh())
+
+        return async_track_state_change_event(self.hass, [self._track_entity], moved)
 
     async def _async_update_data(self) -> CoordinatorData:
         now = time.monotonic()
@@ -103,6 +131,13 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
                 )
             else:
                 raise UpdateFailed(f"MIMIT data unavailable: {err}") from err
+
+        # Follow the tracked person; without a GPS fix keep the last centre.
+        if self._track_entity and (state := self.hass.states.get(self._track_entity)):
+            lat = state.attributes.get("latitude")
+            lon = state.attributes.get("longitude")
+            if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                self.latitude, self.longitude = lat, lon
 
         merged = merge_prices_with_stations(self._prices_cache, self._stations_cache)
         nearby = filter_stations_by_radius(
