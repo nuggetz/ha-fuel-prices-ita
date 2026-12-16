@@ -229,3 +229,40 @@ async def test_user_agent_names_the_integration_only(store):
         await store.async_ensure(["Q8"])
     agents = {call.kwargs["headers"]["User-Agent"] for calls in m.requests.values() for call in calls}
     assert agents == {"ha-fuel-prices-ita/0.0.0 (https://github.com/nuggetz/ha-fuel-prices-ita)"}
+
+
+@pytest.mark.parametrize("redirected", ["index", "wikidata"])
+async def test_json_redirects_are_not_followed(store, redirected):
+    away = {"status": 302, "headers": {"Location": "https://example.com/data.json"}}
+    with aioresponses() as m:
+        if redirected == "index":
+            m.get(NSI_URL, **away)
+            m.get("https://example.com/data.json", payload=NSI)
+            m.get(WIKIDATA, payload=_claims(P154="Q8 logo.svg"))
+        else:
+            m.get(NSI_URL, payload=NSI)
+            m.get(WIKIDATA, **away)
+            m.get("https://example.com/data.json", payload=_claims(P154="Q8 logo.svg"))
+        m.get(re.compile(r"^https://commons\."), body=PNG, content_type="image/png")
+        assert await store.async_ensure(["Q8"]) is False
+    # followed, the redirect would have led to a logo
+    assert store.url("Q8") is None
+
+
+async def test_remove_deletes_logos_and_index(store, tmp_path):
+    with aioresponses() as m:
+        m.get(NSI_URL, payload=NSI)
+        m.get(WIKIDATA, payload=_claims(P154="Q8 logo.svg"))
+        m.get(re.compile(r"^https://commons\."), body=PNG, content_type="image/png")
+        await store.async_ensure(["Q8"])
+    assert (tmp_path / "logos" / "q8.png").exists()
+    await store.async_remove()
+    assert not (tmp_path / "logos").exists()
+    assert not (tmp_path / "logos-index.json").exists()
+    assert store.url("Q8") is None
+    # a new entry added afterwards can still save logos
+    with aioresponses() as m:
+        m.get(WIKIDATA, payload=_claims(P154="Q8 logo.svg"))
+        m.get(re.compile(r"^https://commons\."), body=PNG, content_type="image/png")
+        assert await store.async_ensure(["Q8"]) is True
+    assert (tmp_path / "logos" / "q8.png").exists()

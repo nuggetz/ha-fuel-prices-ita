@@ -214,7 +214,7 @@ show_date: true      # optional
 ### Brand logos
 
 Logos are downloaded the first time a brand shows up near you and kept in
-`.storage/fuel_prices_italy_logos`. They come only from open, non-profit sources: the OpenStreetMap brand
+the `fuel_prices_italy_logos` folder of your Home Assistant configuration (removed with the last entry). They come only from open, non-profit sources: the OpenStreetMap brand
 index on GitHub, which links fuel brands to Wikidata, and the brand's logo file on Wikimedia Commons. Every
 redirect is checked, and only PNG, JPEG and WebP images are kept. Brands without a logo there get a pump
 icon and are tried again after a week (after an hour if the network was down). Logos are trademarks of

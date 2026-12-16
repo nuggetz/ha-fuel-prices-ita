@@ -241,8 +241,8 @@ show_date: true      # facoltativo
 
 ### Loghi dei marchi
 
-I loghi vengono scaricati la prima volta che un marchio compare vicino a te e salvati in
-`.storage/fuel_prices_italy_logos`. Arrivano solo da fonti aperte e senza scopo di lucro: l'indice dei
+I loghi vengono scaricati la prima volta che un marchio compare vicino a te e salvati
+nella cartella `fuel_prices_italy_logos` della configurazione di Home Assistant (cancellata insieme all'ultima voce). Arrivano solo da fonti aperte e senza scopo di lucro: l'indice dei
 marchi di OpenStreetMap su GitHub, che collega i marchi a Wikidata, e il file del logo su Wikimedia Commons.
 Ogni reindirizzamento viene controllato e si tengono solo immagini PNG, JPEG e WebP. I marchi senza logo lì
 hanno l'icona della pompa e vengono riprovati dopo una settimana (dopo un'ora se mancava la rete). I loghi

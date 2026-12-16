@@ -21,6 +21,7 @@ import asyncio
 import json
 import logging
 import re
+import shutil
 import time
 from collections.abc import Iterable
 from pathlib import Path
@@ -117,6 +118,17 @@ class LogoStore:
             _LOGGER.debug("Logo index unreadable, starting empty: %s", err)
             self._index = {}
 
+    async def async_remove(self) -> None:
+        """Delete the logo files and the index (the integration is being removed)."""
+
+        def remove() -> None:
+            shutil.rmtree(self._folder, ignore_errors=True)
+            self._index_path.unlink(missing_ok=True)
+
+        async with self._lock:
+            self._index = {}
+            await self._hass.async_add_executor_job(remove)
+
     def url(self, brand: str | None) -> str | None:
         """URL of the brand's logo, or None when there is none (yet)."""
         entry = self._index.get(slug(brand or ""))
@@ -155,9 +167,7 @@ class LogoStore:
                     _LOGGER.debug("No logo for %s: %s", brand, err)
                     data = None
                 if data:
-                    await self._hass.async_add_executor_job(
-                        (self._folder / f"{s}.{ext}").write_bytes, data
-                    )
+                    await self._hass.async_add_executor_job(self._save, f"{s}.{ext}", data)
                     self._index[s] = {"file": f"{s}.{ext}", "checked": now}
                     new = True
                 else:
@@ -169,6 +179,11 @@ class LogoStore:
             except OSError as err:
                 _LOGGER.debug("Logo index not saved: %s", err)
             return new
+
+    def _save(self, name: str, data: bytes) -> None:
+        # the folder is gone if the last entry was removed and a new one added since
+        self._folder.mkdir(parents=True, exist_ok=True)
+        (self._folder / name).write_bytes(data)
 
     async def _find(self, brand: str, brands_index: dict[str, str]) -> tuple[bytes | None, str]:
         qid = brands_index.get(_norm(brand))
@@ -205,8 +220,11 @@ class LogoStore:
     async def _json(self, url: str, params: dict | None = None) -> dict:
         try:
             async with self._session.get(
-                url, params=params, headers=self._headers, timeout=TIMEOUT
+                url, params=params, headers=self._headers, timeout=TIMEOUT, allow_redirects=False
             ) as r:
+                # a redirect could lead anywhere: no data, rather than leaving GitHub/Wikimedia
+                if 300 <= r.status < 400:
+                    raise ValueError(f"{url}: redirect refused (HTTP {r.status})")
                 r.raise_for_status()
                 return await r.json(content_type=None)
         except (TimeoutError, aiohttp.ClientError) as err:

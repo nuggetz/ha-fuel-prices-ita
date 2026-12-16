@@ -44,7 +44,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         lambda: json.loads((here / "manifest.json").read_text())["version"]
     )
 
-    folder = Path(hass.config.path(".storage", f"{DOMAIN}_logos"))
+    # Served without authentication, so kept out of .storage, where HA keeps its auth tokens.
+    folder = Path(hass.config.path(f"{DOMAIN}_logos"))
     store = LogoStore(hass, async_get_clientsession(hass), folder, version)
     await store.async_load()
     await hass.http.async_register_static_paths(
@@ -128,3 +129,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete the entry's accumulated price history when it is removed."""
     await PriceHistoryStore(hass, entry.entry_id).async_remove()
+    others = [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id]
+    # The logos are shared by every entry: they go with the last one.
+    if not others and (store := hass.data.get(LOGOS_KEY)):
+        await store.async_remove()
