@@ -67,6 +67,17 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._stations_cache: list[dict[str, Any]] | None = None
         self._stations_cached_at: float = 0.0
 
+    async def async_set_radius(self, radius_km: float) -> None:
+        """Change the radius and re-filter the cached data.
+
+        A different zone has different stations, so the old 7-day history would
+        make the trend jump for reasons unrelated to price: start it again.
+        """
+        if radius_km != self.radius_km:
+            self.radius_km = radius_km
+            self._history.clear()
+        await self.async_refresh()
+
     async def _async_update_data(self) -> CoordinatorData:
         now = time.monotonic()
 

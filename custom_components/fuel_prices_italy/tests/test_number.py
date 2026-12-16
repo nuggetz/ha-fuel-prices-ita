@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.fuel_prices_italy.const import DOMAIN
 
@@ -59,3 +61,23 @@ async def test_other_option_changes_still_reload(
         )
         await hass.async_block_till_done()
     reload.assert_called_once()
+
+
+async def test_radius_change_restarts_the_history(
+    hass, mock_config_entry, sample_prices, sample_stations
+):
+    entity_id = await _setup(hass, mock_config_entry, sample_prices, sample_stations)
+    history = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]._history
+    yesterday = (dt_util.now().date() - timedelta(days=1)).isoformat()
+    for slot in history._samples.values():
+        slot[yesterday] = {"min": 1.5, "avg": 1.6, "max": 1.7}
+    with (
+        patch(f"{CLIENT}.fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch(f"{CLIENT}.fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": entity_id, "value": 3}, blocking=True
+        )
+        await hass.async_block_till_done()
+    assert history._samples
+    assert all(yesterday not in slot for slot in history._samples.values())

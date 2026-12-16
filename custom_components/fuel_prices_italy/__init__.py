@@ -60,8 +60,7 @@ async def _async_reload_on_options_update(
     if stored and stored["loaded"] == _reload_key(entry):
         coordinator: FuelPricesCoordinator = stored["coordinator"]
         if coordinator.radius_km != entry.data[CONF_RADIUS_KM]:
-            coordinator.radius_km = entry.data[CONF_RADIUS_KM]
-            await coordinator.async_refresh()
+            await coordinator.async_set_radius(entry.data[CONF_RADIUS_KM])
         return
     await hass.config_entries.async_reload(entry.entry_id)
 

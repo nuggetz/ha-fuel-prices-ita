@@ -42,11 +42,10 @@ class FuelRadiusNumber(CoordinatorEntity[FuelPricesCoordinator], NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         value = int(value)
-        self.coordinator.radius_km = value
+        # CSVs stay cached in the coordinator, so this only re-filters the stations
+        await self.coordinator.async_set_radius(value)
         # radius lives in entry.data; the reload listener skips radius-only changes
         self.hass.config_entries.async_update_entry(
             self._entry, data={**self._entry.data, CONF_RADIUS_KM: value}
         )
         self.async_write_ha_state()
-        # CSVs stay cached in the coordinator, so this only re-filters the stations
-        await self.coordinator.async_refresh()

@@ -90,6 +90,10 @@ class PriceHistoryStore:
             if not self._samples[key]:
                 del self._samples[key]
 
+    def clear(self) -> None:
+        """Forget every sample, e.g. when the search zone changes."""
+        self._samples = {}
+
     async def async_save(self) -> None:
         """Persist the current window."""
         await self._store.async_save({"samples": self._samples})
