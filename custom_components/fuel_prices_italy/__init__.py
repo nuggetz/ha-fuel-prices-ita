@@ -11,6 +11,7 @@ from .const import (
     CONF_RADIUS_KM,
     CONF_SHOW_SERVITO,
     CONF_TOP_COUNT,
+    CONF_TRACK_ENTITY,
     CONF_UPDATE_INTERVAL_HOURS,
     DEFAULT_SHOW_SERVITO,
     DEFAULT_TOP_COUNT,
@@ -42,12 +43,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ),
         history=history,
         top_count=entry.options.get(CONF_TOP_COUNT, DEFAULT_TOP_COUNT),
+        track_entity=entry.options.get(CONF_TRACK_ENTITY),
     )
 
     await coordinator.async_config_entry_first_refresh()
     hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator, "loaded": _reload_key(entry)}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload_on_options_update))
+    if entry.options.get(CONF_TRACK_ENTITY):
+        entry.async_on_unload(coordinator.async_follow())
     return True
 
 

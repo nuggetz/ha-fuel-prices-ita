@@ -182,3 +182,119 @@ async def test_coordinator_ranks_top_count_stations(hass, history_store, sample_
 
 async def test_coordinator_top_count_defaults_to_five(coordinator):
     assert coordinator.top_count == 5
+
+
+def _tracking_coordinator(hass, history_store, entity_id):
+    return FuelPricesCoordinator(
+        hass=hass,
+        session=MagicMock(),
+        latitude=41.9,
+        longitude=12.48,
+        radius_km=10,
+        fuel_types=["gasoline"],
+        show_servito=False,
+        update_interval_hours=6,
+        history=history_store,
+        track_entity=entity_id,
+    )
+
+
+async def _refresh(coord, sample_prices, sample_stations):
+    with (
+        patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coord._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        await coord._async_update_data()
+
+
+async def test_coordinator_follows_tracked_entity(hass, history_store, sample_prices, sample_stations):
+    hass.states.async_set("person.driver", "not_home", {"latitude": 45.46, "longitude": 9.19})
+    coord = _tracking_coordinator(hass, history_store, "person.driver")
+    await _refresh(coord, sample_prices, sample_stations)
+    assert (coord.latitude, coord.longitude) == (45.46, 9.19)
+
+
+async def test_coordinator_keeps_centre_without_coordinates(
+    hass, history_store, sample_prices, sample_stations
+):
+    hass.states.async_set("person.driver", "unknown", {})
+    coord = _tracking_coordinator(hass, history_store, "person.driver")
+    await _refresh(coord, sample_prices, sample_stations)
+    assert (coord.latitude, coord.longitude) == (41.9, 12.48)
+
+
+async def test_coordinator_keeps_centre_when_entity_is_gone(
+    hass, history_store, sample_prices, sample_stations
+):
+    coord = _tracking_coordinator(hass, history_store, "person.removed")
+    await _refresh(coord, sample_prices, sample_stations)
+    assert (coord.latitude, coord.longitude) == (41.9, 12.48)
+
+
+async def _setup_tracking(hass, mock_config_entry, sample_prices, sample_stations, stack):
+    from custom_components.fuel_prices_italy.const import CONF_TRACK_ENTITY, DOMAIN
+
+    hass.states.async_set("person.driver", "home", {"latitude": 41.9, "longitude": 12.48})
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={**mock_config_entry.options, CONF_TRACK_ENTITY: "person.driver"}
+    )
+    fetch = stack.enter_context(patch(
+        "custom_components.fuel_prices_italy.coordinator.MimitApiClient.fetch_prices",
+        AsyncMock(return_value=sample_prices),
+    ))
+    stack.enter_context(patch(
+        "custom_components.fuel_prices_italy.coordinator.MimitApiClient.fetch_stations",
+        AsyncMock(return_value=sample_stations),
+    ))
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    return hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"], fetch
+
+
+async def test_moving_person_refreshes_the_list(hass, mock_config_entry, sample_prices, sample_stations):
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        coord, _ = await _setup_tracking(hass, mock_config_entry, sample_prices, sample_stations, stack)
+        hass.states.async_set("person.driver", "not_home", {"latitude": 45.46, "longitude": 9.19})
+        await hass.async_block_till_done()
+        assert (coord.latitude, coord.longitude) == (45.46, 9.19)
+
+
+async def test_small_moves_do_not_refresh(hass, mock_config_entry, sample_prices, sample_stations):
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        coord, fetch = await _setup_tracking(hass, mock_config_entry, sample_prices, sample_stations, stack)
+        calls = fetch.call_count
+        hass.states.async_set("person.driver", "home", {"latitude": 41.901, "longitude": 12.481})
+        await hass.async_block_till_done()
+        assert fetch.call_count == calls
+        assert (coord.latitude, coord.longitude) == (41.9, 12.48)
+
+
+async def test_following_records_no_history(hass, history_store, sample_prices, sample_stations):
+    hass.states.async_set("person.driver", "not_home", {"latitude": 41.9, "longitude": 12.48})
+    coord = _tracking_coordinator(hass, history_store, "person.driver")
+    with (
+        patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coord._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        result = await coord._async_update_data()
+    slot = result[("gasoline", True)]
+    assert slot["min"] is not None
+    assert "trend_7d" not in slot
+    assert history_store._samples == {}
+
+
+async def test_following_entry_has_no_7_day_sensors(
+    hass, mock_config_entry, sample_prices, sample_stations
+):
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        await _setup_tracking(hass, mock_config_entry, sample_prices, sample_stations, stack)
+        ids = hass.states.async_entity_ids("sensor")
+        assert "sensor.fuel_prices_italy_gasoline_self_service_cheapest_5" in ids
+        assert not [i for i in ids if "7_day" in i]

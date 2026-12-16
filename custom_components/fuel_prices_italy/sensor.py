@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     CONF_FUEL_TYPES,
     CONF_SHOW_SERVITO,
+    CONF_TRACK_ENTITY,
     DEFAULT_SHOW_SERVITO,
     DOMAIN,
     FUEL_DIESEL,
@@ -54,8 +55,10 @@ async def async_setup_entry(
                 FuelPriceSensor(*args, stat) for stat in (STAT_MIN, STAT_AVG, STAT_MAX)
             ]
             entities.append(FuelTopStationsSensor(*args))
-            entities.append(FuelHistoryAverageSensor(*args))
-            entities.append(FuelHistoryTrendSensor(*args))
+            # No 7-day sensors while following someone: the history is not recorded.
+            if not entry.options.get(CONF_TRACK_ENTITY):
+                entities.append(FuelHistoryAverageSensor(*args))
+                entities.append(FuelHistoryTrendSensor(*args))
 
     async_add_entities(entities)
 
