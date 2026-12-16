@@ -29,6 +29,7 @@ Monitor real-time Italian fuel prices in Home Assistant using official open data
 | Statistics | Minimum, average, maximum price per fuel type / mode |
 | Cheapest stations | Ranked list of the 5 cheapest stations in range, with price and distance |
 | Price history | 7-day rolling average and trend, accumulated locally and kept across restarts |
+| Dashboard card | **Fuel Stations**: the cheapest list with distance and price date, tap to navigate |
 | Blueprints | Three importable automations: threshold alert, refuel timing, daily digest |
 | Update interval | Configurable: 1 / 3 / 6 / 12 h (default 6 h) |
 | HA minimum | 2024.1 |
@@ -190,6 +191,25 @@ The **7-day trend** sensor exposes `today_avg`, `avg_7d` and `days_collected`.
 | Include full-service prices | On | Toggle to hide all _full_service_ entities |
 
 ---
+
+## Fuel Stations card
+
+The integration ships a card and loads it by itself: no resource to add. Add a card, pick
+**Fuel Stations** and choose one of the "cheapest" sensors.
+
+![Fuel Stations card](assets/fuel-stations-card.png)
+
+Each row shows the brand, price, distance and when the station reported the price ("today 07:12"
+or the date). Tapping a station asks which app to open it with: Apple Maps, Google Maps, OpenStreetMap, a
+map inside Home Assistant, or the share sheet. On Android it opens your default maps app directly.
+
+```yaml
+type: custom:fuel-stations-card
+entity: sensor.fuel_prices_italy_gasoline_self_service_cheapest_5
+title: Petrol        # optional
+max_rows: 10         # optional, default: every station the sensor has
+show_date: true      # optional
+```
 
 ## Dashboard card examples
 
