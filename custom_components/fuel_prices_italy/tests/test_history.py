@@ -137,3 +137,44 @@ async def test_remove_deletes_the_stored_history(hass):
     reloaded = PriceHistoryStore(hass, "removable_entry")
     await reloaded.async_load()
     assert reloaded.stats("gasoline", True, today_avg=1.80)["days_collected"] == 0
+
+
+def test_same_zone_keeps_the_samples(store):
+    store.set_zone(41.9, 12.48, 10)
+    _seed(store, {1: 1.90, 0: 1.80})
+    store.set_zone(41.9, 12.48, 10)
+    assert store.stats("gasoline", True, today_avg=1.80)["days_collected"] == 2
+
+
+@pytest.mark.parametrize("zone", [(41.9, 12.48, 5), (45.46, 9.19, 10)])
+def test_new_radius_or_centre_restarts_the_history(store, zone):
+    store.set_zone(41.9, 12.48, 10)
+    _seed(store, {1: 1.90, 0: 1.80})
+    store.set_zone(*zone)
+    assert store.stats("gasoline", True, today_avg=1.80)["days_collected"] == 0
+
+
+async def test_zone_change_across_a_restart_restarts_the_history(hass):
+    """A reload after changing the options must not keep the old zone's samples."""
+    original = PriceHistoryStore(hass, "zone_entry")
+    original.set_zone(41.9, 12.48, 10)
+    _seed(original, {1: 1.90, 0: 1.80})
+    await original.async_save()
+
+    reloaded = PriceHistoryStore(hass, "zone_entry")
+    await reloaded.async_load()
+    reloaded.set_zone(41.9, 12.48, 20)
+    assert reloaded.stats("gasoline", True, today_avg=1.80)["days_collected"] == 0
+
+
+async def test_history_saved_before_zones_keeps_its_samples(hass, hass_storage):
+    """Stores from earlier versions have no zone: they adopt the current one."""
+    day = dt_util.now().date().isoformat()
+    hass_storage["fuel_prices_italy.history.old_entry"] = {
+        "version": 1,
+        "data": {"samples": {"gasoline|self": {day: _aggregate()}}},
+    }
+    store = PriceHistoryStore(hass, "old_entry")
+    await store.async_load()
+    store.set_zone(41.9, 12.48, 10)
+    assert store.stats("gasoline", True, today_avg=1.80)["days_collected"] == 1

@@ -49,6 +49,8 @@ class PriceHistoryStore:
         )
         # slot key -> ISO date -> {"min": float, "avg": float}
         self._samples: Samples = {}
+        # [lat, lon, radius_km] the samples were collected in; None = not known yet
+        self._zone: list[float] | None = None
 
     async def async_load(self) -> None:
         """Read persisted samples. A corrupt or missing store starts empty."""
@@ -60,6 +62,9 @@ class PriceHistoryStore:
             self._samples = samples
         else:
             _LOGGER.warning("Stored price history is malformed, starting fresh")
+        # Stores written before the zone was saved have none: they adopt the current one.
+        if isinstance(stored.get("zone"), list):
+            self._zone = stored["zone"]
 
     async def async_remove(self) -> None:
         """Delete the persisted history (called when the config entry is removed)."""
@@ -90,13 +95,20 @@ class PriceHistoryStore:
             if not self._samples[key]:
                 del self._samples[key]
 
-    def clear(self) -> None:
-        """Forget every sample, e.g. when the search zone changes."""
-        self._samples = {}
+    def set_zone(self, latitude: float, longitude: float, radius_km: float) -> None:
+        """Start the history again if the samples belong to another zone.
+
+        A different centre or radius has different stations, so the old samples
+        would make the trend jump for reasons unrelated to price.
+        """
+        zone = [latitude, longitude, radius_km]
+        if self._zone is not None and self._zone != zone:
+            self._samples = {}
+        self._zone = zone
 
     async def async_save(self) -> None:
         """Persist the current window."""
-        await self._store.async_save({"samples": self._samples})
+        await self._store.async_save({"samples": self._samples, "zone": self._zone})
 
     def stats(self, fuel_type: str, is_self: bool, today_avg: float) -> dict[str, Any]:
         """Derive the 7-day figures for one combination.
