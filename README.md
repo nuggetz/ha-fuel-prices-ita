@@ -49,7 +49,7 @@ This integration is part of the **HACS default store** — no custom repository 
 
 Or use the one-click badges above: the first opens the repository directly in your HACS, the second starts the setup wizard.
 
-> **Reconfigure tip:** After setup, go to the integration options to change the search radius, add or remove fuel types, adjust the update interval, toggle full-service prices, or move the search centre to a different address.
+> **Reconfigure tip:** After setup, go to the integration options to change the search radius, add or remove fuel types, adjust the update interval, toggle full-service prices, or move the search centre to a different address. **Stations in the cheapest list** sets how many stations the ranking keeps (1–30, default 5).
 >
 > **Monitoring multiple areas:** Add the integration more than once. Each entry can have its own search centre (an address override, or your HA home location by default), radius and fuel types — handy for watching prices around home and around work at the same time.
 
@@ -85,7 +85,7 @@ These follow the same fuel × mode pattern as the price sensors; the gasoline se
 
 | Entity ID | Unit | Enabled by default | Description |
 | --- | --- | --- | --- |
-| `sensor.fuel_prices_italy_gasoline_self_service_cheapest_5` | EUR/L | ✅ | Cheapest price in range; the ranked list of 5 stations is in its attributes |
+| `sensor.fuel_prices_italy_gasoline_self_service_cheapest_5` | EUR/L | ✅ | Cheapest price in range; the ranked list of stations (5 by default) is in its attributes |
 | `sensor.fuel_prices_italy_gasoline_self_service_7_day_average` | EUR/L | ✅ | Mean of the daily area averages collected so far |
 | `sensor.fuel_prices_italy_gasoline_self_service_7_day_trend` | % | ✅ | Today's area average vs that mean — negative means cheaper than usual |
 
