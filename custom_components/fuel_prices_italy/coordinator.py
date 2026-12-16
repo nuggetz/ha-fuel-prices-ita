@@ -67,6 +67,11 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._stations_cache: list[dict[str, Any]] | None = None
         self._stations_cached_at: float = 0.0
 
+    async def async_set_radius(self, radius_km: float) -> None:
+        """Change the radius and re-filter the cached data (the history follows the zone)."""
+        self.radius_km = radius_km
+        await self.async_refresh()
+
     async def _async_update_data(self) -> CoordinatorData:
         now = time.monotonic()
 
@@ -104,6 +109,7 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
             merged, self.latitude, self.longitude, self.radius_km
         )
 
+        self._history.set_zone(self.latitude, self.longitude, self.radius_km)
         # Prune before recording: only today's sample is added below, and it is
         # never stale, so the derived stats always see exactly the retention window.
         self._history.prune()
