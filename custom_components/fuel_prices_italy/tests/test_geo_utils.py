@@ -192,3 +192,11 @@ def test_top_cheapest_stations_carries_location_and_distance():
 
 def test_top_cheapest_stations_empty_when_no_match():
     assert top_cheapest_stations([], "gasoline", is_self=True, limit=5) == []
+
+
+def test_aggregate_prices_last_updated_is_most_recent_date():
+    # dd/MM/yyyy: as plain text "21/11" sorts after "05/12", but December is newer
+    older = _record("1", "Benzina", 1.80) | {"dt_comu": "21/11/2026 09:00:00"}
+    newer = _record("2", "Benzina", 1.85) | {"dt_comu": "05/12/2026 07:30:00"}
+    result = aggregate_prices([older, newer], "gasoline", is_self=True)
+    assert result["last_updated"] == "05/12/2026 07:30:00"

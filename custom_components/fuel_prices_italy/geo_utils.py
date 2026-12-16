@@ -169,5 +169,14 @@ def aggregate_prices(
             f"{cheapest['address']}, {cheapest['city']} ({cheapest['province']})"
         ),
         "cheapest_station_distance_km": cheapest.get("distance_km"),
-        "last_updated": max(r["dt_comu"] for r in matching),
+        "last_updated": max((r["dt_comu"] for r in matching), key=_dt_comu_sort_key),
     }
+
+
+def _dt_comu_sort_key(dt_comu: str) -> str:
+    """Sort key for MIMIT's "dd/MM/yyyy HH:mm:ss" timestamps.
+
+    Compared as plain text, "21/11/2026" sorts after "05/12/2026", so the most recent
+    price looked weeks old. Reordering to yyyyMMdd makes text order match time order.
+    """
+    return dt_comu[6:10] + dt_comu[3:5] + dt_comu[0:2] + dt_comu[10:]
