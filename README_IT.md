@@ -226,7 +226,7 @@ scegli **Fuel Stations** e uno dei sensori "più economiche".
 
 ![Card Fuel Stations](assets/fuel-stations-card.png)
 
-Ogni riga mostra marchio, prezzo, distanza e quando il distributore ha comunicato il prezzo
+Ogni riga mostra logo del marchio, prezzo, distanza e quando il distributore ha comunicato il prezzo
 ("oggi 07:12" o la data). Toccando un distributore chiede con cosa aprirlo: Apple Mappe, Google Maps,
 OpenStreetMap, una mappa dentro Home Assistant o il menu Condividi. Su Android apre direttamente l'app di
 mappe predefinita.
@@ -238,6 +238,18 @@ title: Benzina       # facoltativo
 max_rows: 10         # facoltativo, di default tutti quelli del sensore
 show_date: true      # facoltativo
 ```
+
+### Loghi dei marchi
+
+I loghi vengono scaricati la prima volta che un marchio compare vicino a te e salvati in
+`.storage/fuel_prices_italy_logos`. Arrivano solo da fonti aperte e senza scopo di lucro: l'indice dei
+marchi di OpenStreetMap su GitHub, che collega i marchi a Wikidata, e il file del logo su Wikimedia Commons.
+Ogni reindirizzamento viene controllato e si tengono solo immagini PNG, JPEG e WebP. I marchi senza logo lì
+hanno l'icona della pompa e vengono riprovati dopo una settimana (dopo un'ora se mancava la rete). I loghi
+sono marchi dei rispettivi proprietari: l'integrazione non ne contiene nessuno.
+
+Per far parlare l'integrazione solo con il MIMIT, spegni **Loghi dei marchi nella lista dei distributori**
+nelle opzioni dell'integrazione (è acceso di default). La card mostra allora l'icona della pompa per tutti.
 
 ## Esempi di schede per la Dashboard
 

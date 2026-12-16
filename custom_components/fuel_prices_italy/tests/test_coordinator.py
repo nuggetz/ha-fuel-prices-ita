@@ -353,3 +353,33 @@ async def test_entities_no_longer_provided_leave_the_registry(
 
         await change(data={**mock_config_entry.data, CONF_FUEL_TYPES: ["gasoline"]})
         assert not [u for u in unique_ids() if "_diesel_" in u]
+
+
+@pytest.mark.parametrize("logos", [True, False])
+async def test_logo_downloads_follow_the_option(
+    hass, history_store, sample_prices, sample_stations, logos
+):
+    from custom_components.fuel_prices_italy.const import LOGOS_KEY
+
+    store = MagicMock()
+    store.async_ensure = AsyncMock(return_value=False)
+    hass.data[LOGOS_KEY] = store
+    coord = FuelPricesCoordinator(
+        hass=hass,
+        session=MagicMock(),
+        latitude=41.9,
+        longitude=12.48,
+        radius_km=10,
+        fuel_types=["gasoline"],
+        show_servito=False,
+        update_interval_hours=6,
+        history=history_store,
+        logos=logos,
+    )
+    with (
+        patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coord._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        await coord._async_update_data()
+    await hass.async_block_till_done()
+    assert store.async_ensure.called is logos
