@@ -56,6 +56,7 @@ Monitora in tempo reale i prezzi dei carburanti in Italia all'interno di Home As
 | Statistiche | Prezzo minimo, medio e massimo per tipo di carburante / modalità |
 | Stazioni più economiche | Classifica delle 5 stazioni più convenienti nel raggio, con prezzo e distanza |
 | Storico prezzi | Media e trend a 7 giorni, accumulati in locale e conservati tra i riavvii |
+| Card per la dashboard | **Fuel Stations**: la lista dei più economici con distanza e data del prezzo, tocca per navigare |
 | Blueprint | Tre automazioni importabili: soglia di prezzo, momento giusto per fare rifornimento, riepilogo giornaliero |
 | Intervallo aggiornamento | Configurabile: 1 / 3 / 6 / 12 ore (predefinito 6 ore) |
 | Versione minima HA | 2024.1 |
@@ -217,6 +218,26 @@ Il sensore **trend 7 giorni** espone `today_avg`, `avg_7d` e `days_collected`.
 | Includi prezzi servito | Attivo | Interruttore per nascondere tutte le entità _full_service_ |
 
 ---
+
+## Card Fuel Stations
+
+L'integrazione porta con sé una card e la carica da sola: non serve aggiungere risorse. Aggiungi una card,
+scegli **Fuel Stations** e uno dei sensori "più economiche".
+
+![Card Fuel Stations](assets/fuel-stations-card.png)
+
+Ogni riga mostra marchio, prezzo, distanza e quando il distributore ha comunicato il prezzo
+("oggi 07:12" o la data). Toccando un distributore chiede con cosa aprirlo: Apple Mappe, Google Maps,
+OpenStreetMap, una mappa dentro Home Assistant o il menu Condividi. Su Android apre direttamente l'app di
+mappe predefinita.
+
+```yaml
+type: custom:fuel-stations-card
+entity: sensor.fuel_prices_italy_gasoline_self_service_cheapest_5
+title: Benzina       # facoltativo
+max_rows: 10         # facoltativo, di default tutti quelli del sensore
+show_date: true      # facoltativo
+```
 
 ## Esempi di schede per la Dashboard
 
