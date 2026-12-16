@@ -272,3 +272,29 @@ async def test_small_moves_do_not_refresh(hass, mock_config_entry, sample_prices
         await hass.async_block_till_done()
         assert fetch.call_count == calls
         assert (coord.latitude, coord.longitude) == (41.9, 12.48)
+
+
+async def test_following_records_no_history(hass, history_store, sample_prices, sample_stations):
+    hass.states.async_set("person.driver", "not_home", {"latitude": 41.9, "longitude": 12.48})
+    coord = _tracking_coordinator(hass, history_store, "person.driver")
+    with (
+        patch.object(coord._client, "fetch_prices", AsyncMock(return_value=sample_prices)),
+        patch.object(coord._client, "fetch_stations", AsyncMock(return_value=sample_stations)),
+    ):
+        result = await coord._async_update_data()
+    slot = result[("gasoline", True)]
+    assert slot["min"] is not None
+    assert "trend_7d" not in slot
+    assert history_store._samples == {}
+
+
+async def test_following_entry_has_no_7_day_sensors(
+    hass, mock_config_entry, sample_prices, sample_stations
+):
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        await _setup_tracking(hass, mock_config_entry, sample_prices, sample_stations, stack)
+        ids = hass.states.async_entity_ids("sensor")
+        assert "sensor.fuel_prices_italy_gasoline_self_service_cheapest_5" in ids
+        assert not [i for i in ids if "7_day" in i]

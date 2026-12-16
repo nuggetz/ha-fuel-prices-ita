@@ -158,14 +158,17 @@ class FuelPricesCoordinator(DataUpdateCoordinator[CoordinatorData]):
                     result[(fuel_type, is_self)] = None
                     continue
 
-                self._history.record(fuel_type, is_self, aggregate)
-                result[(fuel_type, is_self)] = {
+                data = {
                     **aggregate,
                     KEY_TOP_STATIONS: top_cheapest_stations(
                         nearby, fuel_type, is_self, self.top_count
                     ),
-                    **self._history.stats(fuel_type, is_self, aggregate[STAT_AVG]),
                 }
+                # A moving centre would make the 7-day trend follow the route, not prices.
+                if not self._track_entity:
+                    self._history.record(fuel_type, is_self, aggregate)
+                    data |= self._history.stats(fuel_type, is_self, aggregate[STAT_AVG])
+                result[(fuel_type, is_self)] = data
 
         await self._history.async_save()
         return result
