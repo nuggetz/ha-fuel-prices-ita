@@ -199,7 +199,7 @@ The integration ships a card and loads it by itself: no resource to add. Add a c
 
 ![Fuel Stations card](assets/fuel-stations-card.png)
 
-Each row shows the brand, price, distance and when the station reported the price ("today 07:12"
+Each row shows the brand logo, price, distance and when the station reported the price ("today 07:12"
 or the date). Tapping a station asks which app to open it with: Apple Maps, Google Maps, OpenStreetMap, a
 map inside Home Assistant, or the share sheet. On Android it opens your default maps app directly.
 
@@ -210,6 +210,18 @@ title: Petrol        # optional
 max_rows: 10         # optional, default: every station the sensor has
 show_date: true      # optional
 ```
+
+### Brand logos
+
+Logos are downloaded the first time a brand shows up near you and kept in
+the `fuel_prices_italy_logos` folder of your Home Assistant configuration (removed with the last entry). They come only from open, non-profit sources: the OpenStreetMap brand
+index on GitHub, which links fuel brands to Wikidata, and the brand's logo file on Wikimedia Commons. Every
+redirect is checked, and only PNG, JPEG and WebP images are kept. Brands without a logo there get a pump
+icon and are tried again after a week (after an hour if the network was down). Logos are trademarks of
+their owners; nothing is bundled with the integration.
+
+To keep the integration talking to MIMIT only, turn off **Brand logos in the station list** in the
+integration options (it is on by default). The card then shows the pump icon for every station.
 
 ## Dashboard card examples
 

@@ -39,10 +39,12 @@
           "update_interval_hours": "Intervallo di aggiornamento",
           "show_servito": "Includi prezzi del servito",
           "top_count": "Distributori nella lista dei più economici",
-          "track_entity": "Segui la posizione di"
+          "track_entity": "Segui la posizione di",
+          "logos": "Loghi dei marchi nella lista dei distributori"
         },
         "data_description": {
-          "track_entity": "Facoltativo: cerca intorno a questa persona o dispositivo invece che a un centro fisso (senza GPS resta l'ultima posizione nota)"
+          "track_entity": "Facoltativo: cerca intorno a questa persona o dispositivo invece che a un centro fisso (senza GPS resta l'ultima posizione nota)",
+          "logos": "Scaricati da Wikidata / Wikimedia Commons. Spegni per contattare solo il MIMIT."
         }
       }
     },

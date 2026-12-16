@@ -270,3 +270,18 @@ async def test_options_flow_track_entity(hass, mock_config_entry):
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     result3 = await hass.config_entries.options.async_configure(result["flow_id"], user_input=base)
     assert "track_entity" not in result3["data"]
+
+
+async def test_options_flow_logos_on_by_default_and_can_be_turned_off(hass, mock_config_entry):
+    mock_config_entry.add_to_hass(hass)
+    base = {"radius_km": 10, "fuel_types": ["gasoline"], "update_interval_hours": "6",
+            "show_servito": False, "top_count": 5}
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    (logos,) = [k for k in result["data_schema"].schema if str(k) == "logos"]
+    assert logos.default() is True
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={**base, "logos": False}
+    )
+    assert result2["data"]["logos"] is False

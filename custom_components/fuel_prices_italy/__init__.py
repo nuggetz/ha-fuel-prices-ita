@@ -13,31 +13,47 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_FUEL_TYPES,
     CONF_LATITUDE,
+    CONF_LOGOS,
     CONF_LONGITUDE,
     CONF_RADIUS_KM,
     CONF_SHOW_SERVITO,
     CONF_TOP_COUNT,
     CONF_TRACK_ENTITY,
     CONF_UPDATE_INTERVAL_HOURS,
+    DEFAULT_LOGOS,
     DEFAULT_SHOW_SERVITO,
     DEFAULT_TOP_COUNT,
     DEFAULT_UPDATE_INTERVAL_HOURS,
     DOMAIN,
+    LOGOS_KEY,
     PLATFORMS,
 )
 from .coordinator import FuelPricesCoordinator
 from .history import PriceHistoryStore
+from .logos import URL_PATH as LOGOS_URL_PATH
+from .logos import LogoStore
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CARD_URL = f"/{DOMAIN}/fuel-stations-card.js"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the station-list card and load it in every browser (no resource to add)."""
+    """Shared by all entries: the station-list card, and the brand logo store and its URL."""
     here = Path(__file__).parent
     version = await hass.async_add_executor_job(
         lambda: json.loads((here / "manifest.json").read_text())["version"]
     )
+
+    # Served without authentication, so kept out of .storage, where HA keeps its auth tokens.
+    folder = Path(hass.config.path(f"{DOMAIN}_logos"))
+    store = LogoStore(hass, async_get_clientsession(hass), folder, version)
+    await store.async_load()
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(LOGOS_URL_PATH, str(folder), True)]
+    )
+    hass.data[LOGOS_KEY] = store
+
+    # The station-list card, loaded in every browser (no Lovelace resource to add).
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL, str(here / "frontend" / "fuel-stations-card.js"), False)]
     )
@@ -69,6 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ),
         history=history,
         top_count=entry.options.get(CONF_TOP_COUNT, DEFAULT_TOP_COUNT),
+        logos=entry.options.get(CONF_LOGOS, DEFAULT_LOGOS),
         track_entity=entry.options.get(CONF_TRACK_ENTITY),
     )
 
@@ -112,3 +129,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete the entry's accumulated price history when it is removed."""
     await PriceHistoryStore(hass, entry.entry_id).async_remove()
+    others = [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id]
+    # The logos are shared by every entry: they go with the last one.
+    if not others and (store := hass.data.get(LOGOS_KEY)):
+        await store.async_remove()

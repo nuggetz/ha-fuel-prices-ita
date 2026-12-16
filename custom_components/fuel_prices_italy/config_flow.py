@@ -24,6 +24,7 @@ from .api_client import CannotConnect, InvalidData, MimitApiClient
 from .const import (
     CONF_FUEL_TYPES,
     CONF_LATITUDE,
+    CONF_LOGOS,
     CONF_LONGITUDE,
     CONF_RADIUS_KM,
     CONF_SHOW_SERVITO,
@@ -31,6 +32,7 @@ from .const import (
     CONF_TRACK_ENTITY,
     CONF_UPDATE_INTERVAL_HOURS,
     DEFAULT_FUEL_TYPES,
+    DEFAULT_LOGOS,
     DEFAULT_RADIUS_KM,
     DEFAULT_SHOW_SERVITO,
     DEFAULT_TOP_COUNT,
@@ -244,6 +246,7 @@ class FuelPricesOptionsFlow(OptionsFlow):
                         ),
                         CONF_SHOW_SERVITO: user_input[CONF_SHOW_SERVITO],
                         CONF_TOP_COUNT: int(user_input[CONF_TOP_COUNT]),
+                        CONF_LOGOS: user_input.get(CONF_LOGOS, DEFAULT_LOGOS),
                         **(
                             {CONF_TRACK_ENTITY: user_input[CONF_TRACK_ENTITY]}
                             if user_input.get(CONF_TRACK_ENTITY)
@@ -295,6 +298,9 @@ class FuelPricesOptionsFlow(OptionsFlow):
                 ): NumberSelector(
                     NumberSelectorConfig(min=1, max=MAX_TOP_COUNT, mode=NumberSelectorMode.BOX)
                 ),
+                vol.Required(
+                    CONF_LOGOS, default=current_opts.get(CONF_LOGOS, DEFAULT_LOGOS)
+                ): bool,
             }
         )
         return self.async_show_form(

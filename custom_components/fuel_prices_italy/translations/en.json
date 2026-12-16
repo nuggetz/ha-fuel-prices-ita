@@ -39,10 +39,12 @@
           "update_interval_hours": "Update interval",
           "show_servito": "Include full-service (servito) prices",
           "top_count": "Stations in the cheapest list",
-          "track_entity": "Follow the position of"
+          "track_entity": "Follow the position of",
+          "logos": "Brand logos in the station list"
         },
         "data_description": {
-          "track_entity": "Optional: search around this person or tracker instead of a fixed centre (the last known position is kept when it has no GPS fix)"
+          "track_entity": "Optional: search around this person or tracker instead of a fixed centre (the last known position is kept when it has no GPS fix)",
+          "logos": "Downloaded from Wikidata / Wikimedia Commons. Turn off to only contact MIMIT."
         }
       }
     },

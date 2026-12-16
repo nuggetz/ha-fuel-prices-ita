@@ -38,6 +38,8 @@ CONF_LONGITUDE = "longitude"
 CONF_UPDATE_INTERVAL_HOURS = "update_interval_hours"
 CONF_SHOW_SERVITO = "show_servito"
 CONF_TOP_COUNT = "top_count"
+# Download brand logos for the station list (Wikidata / Wikimedia Commons)
+CONF_LOGOS = "logos"
 # Optional person/device_tracker whose position becomes the search centre
 CONF_TRACK_ENTITY = "track_entity"
 
@@ -46,6 +48,7 @@ DEFAULT_RADIUS_KM = 5
 DEFAULT_FUEL_TYPES = ["gasoline", "diesel"]
 DEFAULT_UPDATE_INTERVAL_HOURS = 6
 DEFAULT_SHOW_SERVITO = True
+DEFAULT_LOGOS = True
 
 # --- Fuel type identifiers ---
 FUEL_GASOLINE = "gasoline"
@@ -156,6 +159,8 @@ ALL_STATS = [STAT_MIN, STAT_AVG, STAT_MAX]
 
 # --- Derived keys in the per-combination coordinator payload ---
 KEY_TOP_STATIONS = "top_stations"
+# hass.data key of the shared LogoStore (one per Home Assistant, not per entry)
+LOGOS_KEY = f"{DOMAIN}_logos"
 KEY_AVG_7D = "avg_7d"
 KEY_MIN_7D = "min_7d"
 KEY_MAX_7D = "max_7d"
