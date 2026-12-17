@@ -209,7 +209,15 @@ entity: sensor.fuel_prices_italy_gasoline_self_service_cheapest_5
 title: Petrol        # optional
 max_rows: 10         # optional, default: every station the sensor has
 show_date: true      # optional
+layout: list         # optional: list (default) or sign
 ```
+
+`layout: sign` draws each station as a roadside price board: seven-segment digits with the third
+decimal small, the address under the name, and the cheapest station in green (look inspired by
+[ha-gasprice-card](https://github.com/teddybaerd/ha-gasprice-card)). The default list stays as it
+is; pick the look you like in the card editor (**Look**).
+
+![Fuel Stations card, price signs, light and dark theme](assets/fuel-stations-card-sign.png)
 
 ### Brand logos
 
