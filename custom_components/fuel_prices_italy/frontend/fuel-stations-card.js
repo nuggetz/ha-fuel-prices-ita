@@ -7,6 +7,7 @@
  * title: Petrol            # optional
  * max_rows: 10             # optional, default all the sensor has
  * show_date: true          # optional
+ * layout: list             # optional: list (default) or sign, a roadside price board per station
  */
 
 // ---------- logic (exported for the tests) ----------
@@ -17,12 +18,14 @@ export const STRINGS = {
     today: "today", open_with: "Open with", apple: "Apple Maps", google: "Google Maps", osm: "OpenStreetMap",
     here: "Map here", other: "Other…", cancel: "Cancel", station: "Fuel station",
     f_entity: "Cheapest stations sensor", f_title: "Title", f_max_rows: "Rows to show", f_show_date: "Show when each price was reported",
+    f_layout: "Look", layout_list: "List", layout_sign: "Price signs", cheapest: "cheapest", per_litre: "euro per litre",
   },
   it: {
     no_data: "Nessun distributore: controlla l'entità, deve essere un sensore \"più economiche\" di Fuel Prices Italy.",
     today: "oggi", open_with: "Apri con", apple: "Apple Mappe", google: "Google Maps", osm: "OpenStreetMap",
     here: "Mappa qui", other: "Altro…", cancel: "Annulla", station: "Distributore",
     f_entity: "Sensore dei distributori più economici", f_title: "Titolo", f_max_rows: "Righe da mostrare", f_show_date: "Mostra quando è stato comunicato ogni prezzo",
+    f_layout: "Aspetto", layout_list: "Elenco", layout_sign: "Insegne prezzi", cheapest: "più economico", per_litre: "euro al litro",
   },
 };
 
@@ -39,6 +42,7 @@ export function normalizeConfig(raw) {
   const c = {};
   for (const [k, v] of Object.entries(raw)) if (!empty(v)) c[k] = v;
   c.show_date ??= true;
+  c.layout = c.layout === "sign" ? "sign" : "list";
   return c;
 }
 
@@ -46,6 +50,25 @@ export function rows(stateObj, max) {
   const list = stateObj?.attributes?.stations;
   if (!Array.isArray(list)) return [];
   return list.slice(0, max > 0 ? max : undefined).map((s) => ({ ...s, title: s.brand || s.name || "" }));
+}
+
+/** Lowest price in the list (null when none has a price): every station at that price is highlighted. */
+export function cheapest(list) {
+  const p = list.map((s) => s.price).filter((v) => typeof v === "number" && Number.isFinite(v));
+  return p.length ? Math.min(...p) : null;
+}
+
+/** 1.829 -> { big: [1, 8, 2], small: 9 }, the way price signs show it; null without a price. */
+export function signDigits(price) {
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price >= 10) return null;
+  const d = price.toFixed(3).replace(".", "").split("").map(Number);
+  return { big: d.slice(0, 3), small: d[3] };
+}
+
+/** MIMIT addresses: drop the postcode and town ("VIA ROMA 1 00100, ROMA" -> "Via Roma 1"), all-caps to title case. */
+export function shortAddress(a) {
+  const s = String(a || "").replace(/\s+\d{5}\s*,.*$/, "").replace(/\s{2,}/g, " ").trim();
+  return s && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'(/-])\p{L}/gu, (c) => c.toUpperCase()) : s;
 }
 
 /** "16/12/2026 08:51:00" -> "today 08:51" when it is today, else "16/12". */
@@ -74,6 +97,7 @@ export function formSchema(lg) {
     { name: "title", selector: { text: {} } },
     { name: "max_rows", selector: { number: { min: 1, max: 30, mode: "box" } } },
     { name: "show_date", selector: { boolean: {} } },
+    { name: "layout", selector: { select: { mode: "dropdown", options: ["list", "sign"].map((v) => ({ value: v, label: t(lg, `layout_${v}`) })) } } },
   ].map((f) => ({ ...f, label: t(lg, `f_${f.name}`) }));
 }
 
@@ -142,6 +166,30 @@ function sheet(s, L, lg) {
   document.body.appendChild(root);
 }
 
+// ---------- price sign ----------
+
+// Seven segments a..g in a 30x50 box, each a stretched hexagon 6 units thick (W = half the thickness)
+const W = 3;
+const hSeg = (y) => `6,${y} ${6 + W},${y - W} ${24 - W},${y - W} 24,${y} ${24 - W},${y + W} ${6 + W},${y + W}`;
+const vSeg = (x, y1, y2) => `${x},${y1} ${x + W},${y1 + W} ${x + W},${y2 - W} ${x},${y2} ${x - W},${y2 - W} ${x - W},${y1 + W}`;
+const SEG = { a: hSeg(4), b: vSeg(25, 5, 24), c: vSeg(25, 26, 45), d: hSeg(46), e: vSeg(5, 26, 45), f: vSeg(5, 5, 24), g: hSeg(25) };
+const LIT = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"];
+const digitSvg = (n, cls) => `<svg class="${cls}" viewBox="0 0 30 50" aria-hidden="true">${Object.entries(SEG)
+  .map(([k, pts]) => `<polygon points="${pts}" class="${LIT[n]?.includes(k) ? "on" : "off"}"/>`).join("")}</svg>`;
+
+function board(price, best, label) {
+  const b = document.createElement("div");
+  b.className = best ? "board best" : "board";
+  b.setAttribute("role", "img");
+  b.setAttribute("aria-label", label);
+  const d = signDigits(price);
+  // only digits 0-9 and fixed markup reach innerHTML
+  b.innerHTML = d
+    ? `${digitSvg(d.big[0], "big")}<i class="dot"></i>${digitSvg(d.big[1], "big")}${digitSvg(d.big[2], "big")}${digitSvg(d.small, "small")}`
+    : `${digitSvg(-1, "big")}<i class="dot"></i>${digitSvg(-1, "big")}${digitSvg(-1, "big")}${digitSvg(-1, "small")}`;
+  return b;
+}
+
 // ---------- card ----------
 
 const STYLE = `
@@ -159,6 +207,27 @@ ha-card { padding: 6px 0 4px; }
 .price { font-size: 15px; font-weight: 700; color: var(--primary-text-color); white-space: nowrap; }
 .price span { font-weight: 500; color: var(--secondary-text-color); }
 .date { font-size: 11px; color: var(--secondary-text-color); }
+/* layout: sign */
+ha-card.sign { padding: 8px 0; }
+.sign .row { border-top: 0; background: var(--secondary-background-color, rgba(127,127,127,.06)); margin: 0 8px; padding: 8px 10px; border-radius: 10px; border-left: 4px solid #ffd200; }
+.sign .row + .row { margin-top: 6px; }
+.sign .row.best { border-left-color: #4caf50; }
+.sign .logo { flex-basis: 40px; height: 40px; }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sign .name { font-weight: 700; }
+.addr { font-size: 12px; color: var(--secondary-text-color); }
+.meta { font-size: 11px; font-weight: 600; color: var(--secondary-text-color); margin-top: 2px; }
+.meta b { color: #4caf50; }
+.board { flex: none; display: flex; align-items: flex-start; gap: 1px; padding: 5px 6px; background: #050505;
+  border: 2px solid #333; border-radius: 8px; --led: #ffd200; }
+.board.best { --led: #5dff7a; }
+.board svg { display: block; transform: skewX(-4deg); }
+.board .big { width: 17px; height: 29px; }
+.board .small { width: 9px; height: 15px; margin-left: 2px; }
+.board .on { fill: var(--led); }
+.board .off { fill: rgba(255, 255, 255, .07); }
+.board .dot { width: 5px; height: 5px; align-self: flex-end; margin: 0 1px 1px; background: var(--led); }
 `;
 
 const Base = globalThis.HTMLElement ?? class {};
@@ -200,6 +269,9 @@ class FuelStationsCard extends Base {
     const now = new Date();
 
     const card = document.createElement("ha-card");
+    const sign = c.layout === "sign";
+    if (sign) card.className = "sign";
+    const low = sign ? cheapest(list) : null;
     if (c.title) {
       const ti = document.createElement("div"); ti.className = "title"; ti.textContent = c.title; card.append(ti);
     }
@@ -215,13 +287,25 @@ class FuelStationsCard extends Base {
       if (s.logo && /^\/fuel_prices_italy\/logos\/[\w.-]+$/.test(s.logo)) logo.style.backgroundImage = `url("${s.logo}")`;
       else logo.innerHTML = PUMP;
       const name = document.createElement("div"); name.className = "name"; name.textContent = s.title;
-      const right = document.createElement("div"); right.className = "right";
-      const p = document.createElement("div"); p.className = "price";
-      p.textContent = `${price(s.price)} €`;
-      const d = document.createElement("span"); d.textContent = km(s.distance_km); p.append(d);
-      right.append(p);
-      if (c.show_date) { const w = document.createElement("div"); w.className = "date"; w.textContent = when(s.updated, now, lg); right.append(w); }
-      row.append(logo, name, right);
+      if (sign) {
+        const best = low != null && s.price === low;
+        if (best) row.classList.add("best");
+        const text = document.createElement("div"); text.className = "text";
+        const addr = document.createElement("div"); addr.className = "addr"; addr.textContent = shortAddress(s.address);
+        const meta = document.createElement("div"); meta.className = "meta";
+        if (best) { const b = document.createElement("b"); b.textContent = `● ${t(lg, "cheapest")}`; meta.append(b, " · "); }
+        meta.append(km(s.distance_km).replace(/^ · /, ""), c.show_date && s.updated ? ` · ${when(s.updated, now, lg)}` : "");
+        text.append(name, addr, meta);
+        row.append(logo, text, board(s.price, best, `${price(s.price)} ${t(lg, "per_litre")}`));
+      } else {
+        const right = document.createElement("div"); right.className = "right";
+        const p = document.createElement("div"); p.className = "price";
+        p.textContent = `${price(s.price)} €`;
+        const d = document.createElement("span"); d.textContent = km(s.distance_km); p.append(d);
+        right.append(p);
+        if (c.show_date) { const w = document.createElement("div"); w.className = "date"; w.textContent = when(s.updated, now, lg); right.append(w); }
+        row.append(logo, name, right);
+      }
       const go = () => openStation(s, lg);
       row.addEventListener("click", go);
       row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });

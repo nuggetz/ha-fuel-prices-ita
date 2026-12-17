@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rows, when, mapLinks, lang, t, STRINGS, formSchema, normalizeConfig }
+import { rows, when, mapLinks, lang, t, STRINGS, formSchema, normalizeConfig, cheapest, signDigits, shortAddress }
   from "../custom_components/fuel_prices_italy/frontend/fuel-stations-card.js";
 
 const st = (stations) => ({ attributes: { stations } });
@@ -45,12 +45,39 @@ test("language and translations", () => {
 
 test("config: entity required, empty fields dropped", () => {
   assert.throws(() => normalizeConfig({}), /entity/);
-  assert.deepEqual(normalizeConfig({ entity: "sensor.x", title: "", max_rows: null }), { entity: "sensor.x", show_date: true });
+  assert.deepEqual(normalizeConfig({ entity: "sensor.x", title: "", max_rows: null }), { entity: "sensor.x", show_date: true, layout: "list" });
 });
 
 test("editor form: entity limited to this integration's sensors", () => {
   const s = formSchema("en");
-  assert.deepEqual(s.map((f) => f.name), ["entity", "title", "max_rows", "show_date"]);
+  assert.deepEqual(s.map((f) => f.name), ["entity", "title", "max_rows", "show_date", "layout"]);
   assert.deepEqual(s[0].selector.entity, { domain: "sensor", integration: "fuel_prices_italy" });
   assert.equal(s[0].required, true);
+});
+
+test("layout: list by default, sign only when asked", () => {
+  assert.equal(normalizeConfig({ entity: "sensor.x" }).layout, "list");
+  assert.equal(normalizeConfig({ entity: "sensor.x", layout: "sign" }).layout, "sign");
+  assert.equal(normalizeConfig({ entity: "sensor.x", layout: "nonsense" }).layout, "list");
+});
+
+test("cheapest: lowest price, ties included, null without prices", () => {
+  assert.equal(cheapest([A, B, { ...B, price: 1.789 }]), 1.789);
+  assert.equal(cheapest([{ ...A, price: null }]), null);
+  assert.equal(cheapest([]), null);
+});
+
+test("signDigits: three big digits and the third decimal small", () => {
+  assert.deepEqual(signDigits(1.829), { big: [1, 8, 2], small: 9 });
+  assert.deepEqual(signDigits(2), { big: [2, 0, 0], small: 0 });
+  assert.deepEqual(signDigits(1.7999), { big: [1, 8, 0], small: 0 });
+  assert.equal(signDigits(null), null);
+  assert.equal(signDigits(12.5), null);
+});
+
+test("shortAddress: no postcode or town, all-caps made readable", () => {
+  assert.equal(shortAddress("VIA ROMA 12 00100, ROMA"), "Via Roma 12");
+  assert.equal(shortAddress("Via Appia Nuova 101  00183, ROMA"), "Via Appia Nuova 101");
+  assert.equal(shortAddress("PIAZZA DELL'UNITA' 3"), "Piazza Dell'Unita' 3");
+  assert.equal(shortAddress(undefined), "");
 });

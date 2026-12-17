@@ -237,7 +237,15 @@ entity: sensor.fuel_prices_italy_gasoline_self_service_cheapest_5
 title: Benzina       # facoltativo
 max_rows: 10         # facoltativo, di default tutti quelli del sensore
 show_date: true      # facoltativo
+layout: list         # facoltativo: list (predefinito) o sign
 ```
+
+Con `layout: sign` ogni distributore diventa un'insegna prezzi come quelle in strada: cifre a sette
+segmenti con il terzo decimale piccolo, l'indirizzo sotto il nome e il più economico in verde (aspetto
+ispirato a [ha-gasprice-card](https://github.com/teddybaerd/ha-gasprice-card)). L'elenco
+predefinito resta com'è; l'aspetto si sceglie anche dall'editor della card (**Aspetto**).
+
+![Card Fuel Stations, insegne prezzi, tema chiaro e scuro](assets/fuel-stations-card-sign.png)
 
 ### Loghi dei marchi
 
