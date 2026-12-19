@@ -81,3 +81,18 @@ test("shortAddress: no postcode or town, all-caps made readable", () => {
   assert.equal(shortAddress("PIAZZA DELL'UNITA' 3"), "Piazza Dell'Unita' 3");
   assert.equal(shortAddress(undefined), "");
 });
+
+test("shortAddress: MIMIT streets with appended town and province", () => {
+  assert.equal(shortAddress("S.S.189 KM. 18+760, CAMMARATA (AG)"), "S.S.189 KM. 18+760");
+  assert.equal(shortAddress("Statale 640 di Porto Empedocle, Km. 10, dir. AG CL - 92100, AGRIGENTO (AG)"),
+    "Statale 640 di Porto Empedocle, Km. 10, dir. AG CL");
+  assert.equal(shortAddress("LUNGOMARE FALCONE BORSELLINO 2, 92100 - -, AGRIGENTO (AG)"), "Lungomare Falcone Borsellino 2");
+  assert.equal(shortAddress("VIA ROMA 12 00100, ROMA (RM)"), "Via Roma 12");
+  assert.equal(shortAddress("73014, GALLIPOLI (LE)"), "");
+});
+
+test("shortAddress: preserve road abbreviations in uppercase streets", () => {
+  for (const token of ["S.P.", "SS16", "SP", "KM", "SN", "SNC", "S.N.C"]) {
+    assert.equal(shortAddress("VIA ROMA " + token), "Via Roma " + token);
+  }
+});

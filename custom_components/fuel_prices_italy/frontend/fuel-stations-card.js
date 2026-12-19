@@ -67,8 +67,15 @@ export function signDigits(price) {
 
 /** MIMIT addresses: drop the postcode and town ("VIA ROMA 1 00100, ROMA" -> "Via Roma 1"), all-caps to title case. */
 export function shortAddress(a) {
-  const s = String(a || "").replace(/\s+\d{5}\s*,.*$/, "").replace(/\s{2,}/g, " ").trim();
-  return s && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'(/-])\p{L}/gu, (c) => c.toUpperCase()) : s;
+  const address = String(a || "");
+  const town = address.lastIndexOf(", ");
+  const street = town < 0 ? address : address.slice(0, town);
+  const s = street.replace(/[\s,-]*\d{5}[\s,-]*$/, "").replace(/[\s,-]+$/, "").trim().replace(/\s{2,}/g, " ");
+  if (s !== s.toUpperCase()) return s;
+  return s.replace(/\p{L}[\p{L}.\d]*/gu, (word) => {
+    if (/^(?:S\.?[SP]|K\.?M|S\.?N(?:\.?C)?)\.?\d*$/.test(word)) return word;
+    return word[0] + word.slice(1).toLowerCase();
+  });
 }
 
 /** "16/12/2026 08:51:00" -> "today 08:51" when it is today, else "16/12". */
@@ -291,11 +298,16 @@ class FuelStationsCard extends Base {
         const best = low != null && s.price === low;
         if (best) row.classList.add("best");
         const text = document.createElement("div"); text.className = "text";
-        const addr = document.createElement("div"); addr.className = "addr"; addr.textContent = shortAddress(s.address);
+        text.append(name);
+        const address = shortAddress(s.address);
+        if (address) {
+          const addr = document.createElement("div"); addr.className = "addr"; addr.textContent = address;
+          text.append(addr);
+        }
         const meta = document.createElement("div"); meta.className = "meta";
         if (best) { const b = document.createElement("b"); b.textContent = `● ${t(lg, "cheapest")}`; meta.append(b, " · "); }
         meta.append(km(s.distance_km).replace(/^ · /, ""), c.show_date && s.updated ? ` · ${when(s.updated, now, lg)}` : "");
-        text.append(name, addr, meta);
+        text.append(meta);
         row.append(logo, text, board(s.price, best, `${price(s.price)} ${t(lg, "per_litre")}`));
       } else {
         const right = document.createElement("div"); right.className = "right";
