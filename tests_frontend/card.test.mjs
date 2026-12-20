@@ -89,6 +89,8 @@ test("shortAddress: MIMIT streets with appended town and province", () => {
   assert.equal(shortAddress("LUNGOMARE FALCONE BORSELLINO 2, 92100 - -, AGRIGENTO (AG)"), "Lungomare Falcone Borsellino 2");
   assert.equal(shortAddress("VIA ROMA 12 00100, ROMA (RM)"), "Via Roma 12");
   assert.equal(shortAddress("73014, GALLIPOLI (LE)"), "");
+  assert.equal(shortAddress("VIA DEL SERPENTE SN 92013, MENFI (AG)  92013, MENFI (AG)"), "Via Del Serpente SN");
+  assert.equal(shortAddress("VIA IMERA SN 92100, AGRIGENTO (AG) 10 92100, AGRIGENTO (AG)"), "Via Imera SN");
 });
 
 test("shortAddress: preserve road abbreviations in uppercase streets", () => {

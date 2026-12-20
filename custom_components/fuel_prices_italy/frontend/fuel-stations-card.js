@@ -70,7 +70,8 @@ export function shortAddress(a) {
   const address = String(a || "");
   const town = address.lastIndexOf(", ");
   const street = town < 0 ? address : address.slice(0, town);
-  const s = street.replace(/[\s,-]*\d{5}[\s,-]*$/, "").replace(/[\s,-]+$/, "").trim().replace(/\s{2,}/g, " ");
+  const s = street.replace(/[\s,-]+\d{5}\s*,.*$/, "")
+    .replace(/[\s,-]*\d{5}[\s,-]*$/, "").replace(/[\s,-]+$/, "").trim().replace(/\s{2,}/g, " ");
   if (s !== s.toUpperCase()) return s;
   return s.replace(/\p{L}[\p{L}.\d]*/gu, (word) => {
     if (/^(?:S\.?[SP]|K\.?M|S\.?N(?:\.?C)?)\.?\d*$/.test(word)) return word;
